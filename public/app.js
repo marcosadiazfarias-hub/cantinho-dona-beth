@@ -3,7 +3,7 @@
  * Para alterar o telefone quando o chip novo chegar, edite `numeroWhatsAppAtivo` abaixo e faça o deploy.
  */
 const numeroWhatsAppAtivo = '5548988044370';
-const dataInauguracaoISO = '2026-12-01T08:00:00-03:00'; // 01 de Dezembro de 2026 às 08h
+const dataInauguracaoISO = '2026-12-12T08:00:00-03:00'; // 12 de Dezembro de 2026 às 08h
 const ENDERECO_OFICIAL = 'R. Adelina Vargas Petzold, 118 Casa 2 - Bairro Nova Palhoça, Palhoça/SC';
 
 let ultimaUrlWhatsAppGerada = '';
@@ -35,6 +35,29 @@ function atualizarTextosTelefone() {
   if (footerPhone) {
     footerPhone.textContent = `WhatsApp: ${formatado}`;
   }
+}
+
+function copiarTexto(texto) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(texto);
+  }
+
+  return new Promise((resolve, reject) => {
+    const textarea = document.createElement('textarea');
+    textarea.value = texto;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copiado = document.execCommand('copy');
+    document.body.removeChild(textarea);
+
+    if (copiado) {
+      resolve();
+    } else {
+      reject(new Error('Não foi possível copiar o texto'));
+    }
+  });
 }
 
 // Contador Regressivo Completo (Dias, Horas, Minutos e Segundos)
@@ -91,7 +114,7 @@ function enviarParaListaVip(event) {
   const linhas = [
     `Olá, Dona Beth! 👋 Sou morador(a) aqui do *Nova Palhoça*!`,
     ``,
-    `Quero entrar na *Lista VIP de Inauguração (01/12)* do *Cantinho da Dona Beth* para garantir meus *15% de desconto* + 1 pregação de botão de brinde! 🎁`,
+    `Quero entrar na *Lista VIP de Inauguração (12/12)* do *Cantinho da Dona Beth* para garantir meus *15% de desconto* + 1 pregação de botão de brinde! 🎁`,
     ``,
     `👤 *Meu nome:* ${nome}`,
     `🧵 *O que mais preciso:* ${interesse}`,
@@ -128,18 +151,21 @@ function fecharModalSucesso() {
 }
 
 function copiarCupom() {
-  navigator.clipboard.writeText('DONABETH15').then(() => {
+  copiarTexto('DONABETH15').then(() => {
     const msg = document.getElementById('copy-feedback');
     if (msg) {
       msg.textContent = '✅ Código DONABETH15 copiado com sucesso!';
       msg.classList.add('text-green-700', 'font-bold');
     }
+  }).catch(() => {
+    const msg = document.getElementById('copy-feedback');
+    if (msg) msg.textContent = 'Não foi possível copiar. Código: DONABETH15';
   });
 }
 
 // Copiar endereço da loja
 function copyAddress() {
-  navigator.clipboard.writeText(ENDERECO_OFICIAL).then(() => {
+  copiarTexto(ENDERECO_OFICIAL).then(() => {
     const btn = document.getElementById('btn-copy-address');
     if (!btn) return;
     const original = btn.innerHTML;
@@ -147,6 +173,9 @@ function copyAddress() {
     setTimeout(() => {
       btn.innerHTML = original;
     }, 2500);
+  }).catch(() => {
+    const btn = document.getElementById('btn-copy-address');
+    if (btn) btn.innerHTML = 'Não foi possível copiar';
   });
 }
 
@@ -154,7 +183,7 @@ function copyAddress() {
 function compartilharComVizinho() {
   const texto = [
     `Vizinhos do Nova Palhoça! 🧵✨`,
-    `No dia *01 de Dezembro* inaugura aqui no nosso bairro o *Cantinho da Dona Beth — Costura, Lãs e Aviamentos* (barras de calça, troca de zíper, consertos de roupas e peças em tricô).`,
+    `No dia *12 de Dezembro* inaugura aqui no nosso bairro o *Cantinho da Dona Beth — Costura, Lãs e Aviamentos* (barras de calça, troca de zíper, consertos de roupas e peças em tricô).`,
     ``,
     `📍 *Endereço:* ${ENDERECO_OFICIAL} (atendimento na edícula dos fundos).`,
     ``,
