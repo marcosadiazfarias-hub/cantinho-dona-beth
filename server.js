@@ -2,55 +2,121 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const host = '127.0.0.1';
-const port = Number(process.env.PORT) || 8080;
-const publicDir = path.join(__dirname, 'public');
+const DEFAULT_HOST = '127.0.0.1';
+const DEFAULT_PORT = 8080;
+const PUBLIC_DIR = path.join(__dirname, 'public');
 
-const contentTypes = {
+const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon'
 };
 
-const server = http.createServer((request, response) => {
-  const requestPath = decodeURIComponent(request.url.split('?')[0]);
-  const relativePath = requestPath === '/' ? 'index.html' : requestPath.replace(/^\/+/, '');
-  const filePath = path.resolve(publicDir, relativePath);
+function getContentType(filePath) {
+  return CONTENT_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+}
 
-  if (!filePath.startsWith(`${publicDir}${path.sep}`)) {
-    response.writeHead(403);
-    response.end('Acesso negado');
-    return;
+function resolvePublicFile(requestUrl, rootDir = PUBLIC_DIR) {
+  const rawPath = String(requestUrl || '/').split('?')[0];
+
+  let requestPath;
+  try {
+    requestPath = decodeURIComponent(rawPath);
+  } catch {
+    return { error: 400, message: 'Requisição inválida' };
   }
 
-  fs.stat(filePath, (statError, stats) => {
-    if (!statError && stats.isDirectory()) {
-      response.setHeader('Location', `${requestPath.replace(/\/$/, '')}/`);
-      response.writeHead(302);
-      response.end();
+  const relativePath = requestPath === '/' ? 'index.html' : requestPath.replace(/^\/+/, '');
+  const resolvedRoot = path.resolve(rootDir);
+  const filePath = path.resolve(resolvedRoot, relativePath);
+
+  if (!filePath.startsWith(`${resolvedRoot}${path.sep}`)) {
+    return { error: 403, message: 'Acesso negado' };
+  }
+
+  return { filePath, requestPath };
+}
+
+function createRequestHandler({ rootDir = PUBLIC_DIR, fsModule = fs } = {}) {
+  return (request, response) => {
+    const resolved = resolvePublicFile(request.url, rootDir);
+
+    if (resolved.error) {
+      response.writeHead(resolved.error, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end(resolved.message);
       return;
     }
 
-    fs.readFile(filePath, (readError, content) => {
-      if (readError) {
-        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        response.end('Página não encontrada');
-        return;
+    const { filePath, requestPath } = resolved;
+
+    fsModule.stat(filePath, (statError, stats) => {
+      let targetPath = filePath;
+
+      if (!statError && stats.isDirectory()) {
+        if (!requestPath.endsWith('/')) {
+          response.setHeader('Location', `${requestPath}/`);
+          response.writeHead(302);
+          response.end();
+          return;
+        }
+        targetPath = path.join(filePath, 'index.html');
       }
 
-      response.writeHead(200, {
-        'Content-Type': contentTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream'
-      });
-      response.end(content);
-    });
-  });
-});
+      fsModule.readFile(targetPath, (readError, content) => {
+        if (readError) {
+          response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          response.end('Página não encontrada');
+          return;
+        }
 
-server.listen(port, host, () => {
-  console.log(`Cantinho da Dona Beth disponível em http://localhost:${port}`);
-});
+        response.writeHead(200, {
+          'Content-Type': getContentType(targetPath)
+        });
+        response.end(content);
+      });
+    });
+  };
+}
+
+function createServer(options = {}) {
+  return http.createServer(createRequestHandler(options));
+}
+
+function startServer({
+  host = DEFAULT_HOST,
+  port = Number(process.env.PORT) || DEFAULT_PORT,
+  rootDir = PUBLIC_DIR,
+  fsModule = fs,
+  serverFactory = createServer,
+  logger = console.log
+} = {}) {
+  const server = serverFactory({ rootDir, fsModule });
+  server.listen(port, host, () => {
+    logger(`Cantinho da Dona Beth disponível em http://localhost:${port}`);
+  });
+  return server;
+}
+
+module.exports = {
+  DEFAULT_HOST,
+  DEFAULT_PORT,
+  PUBLIC_DIR,
+  CONTENT_TYPES,
+  getContentType,
+  resolvePublicFile,
+  createRequestHandler,
+  createServer,
+  startServer
+};
+
+/* node:coverage ignore next 3 */
+if (require.main === module) {
+  startServer();
+}

@@ -1,209 +1,1080 @@
 /**
- * Configurações Oficiais de Produção - Cantinho da Dona Beth
- * Para alterar o telefone quando o chip novo chegar, edite `numeroWhatsAppAtivo` abaixo e faça o deploy.
+ * Lógica da Página Oficial — Cantinho da Dona Beth
+ * Os dados de precificação, catálogo, telefone e horários ficam centralizados em `public/config.js`.
  */
-const numeroWhatsAppAtivo = '5548988044370';
-const dataInauguracaoISO = '2026-12-12T08:00:00-03:00'; // 12 de Dezembro de 2026 às 08h
-const ENDERECO_OFICIAL = 'R. Adelina Vargas Petzold, 118 Casa 2 - Bairro Nova Palhoça, Palhoça/SC';
+(function (root) {
+  const STORAGE_KEY_SACOLA = 'cantinho_dona_beth_sacola_v1';
 
-let ultimaUrlWhatsAppGerada = '';
-
-// Sanitização de segurança contra XSS
-function sanitizarTexto(valor) {
-  if (!valor) return '';
-  return String(valor)
-    .replace(/[<>'"&]/g, '')
-    .trim()
-    .slice(0, 120);
-}
-
-// Formatação amigável de telefone na tela
-function formatarExibicaoTelefone(num) {
-  const limpo = String(num).replace(/\D/g, '');
-  if (limpo.length === 13 && limpo.startsWith('55')) {
-    const ddd = limpo.slice(2, 4);
-    const p1 = limpo.slice(4, 9);
-    const p2 = limpo.slice(9, 13);
-    return `+55 (${ddd}) ${p1}-${p2}`;
-  }
-  return `+${limpo}`;
-}
-
-function atualizarTextosTelefone() {
-  const formatado = formatarExibicaoTelefone(numeroWhatsAppAtivo);
-  const footerPhone = document.getElementById('footer-phone-display');
-  if (footerPhone) {
-    footerPhone.textContent = `WhatsApp: ${formatado}`;
-  }
-}
-
-function copiarTexto(texto) {
-  if (navigator.clipboard && window.isSecureContext) {
-    return navigator.clipboard.writeText(texto);
-  }
-
-  return new Promise((resolve, reject) => {
-    const textarea = document.createElement('textarea');
-    textarea.value = texto;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const copiado = document.execCommand('copy');
-    document.body.removeChild(textarea);
-
-    if (copiado) {
-      resolve();
-    } else {
-      reject(new Error('Não foi possível copiar o texto'));
+  const EMPRESA_PADRAO = {
+    whatsapp: '5548988044370',
+    endereco: 'R. Adelina Vargas Petzold, 118 Casa 2 - Bairro Nova Palhoça, Palhoça/SC',
+    razaoSocial: '70.242.643 ELIZABETH DIAZ GONCALVES',
+    cnpj: '70.242.643/0001-27',
+    horarios: {
+      semana: { inicioHora: 8, inicioMinuto: 30, fimHora: 18, fimMinuto: 0, texto: '08h30 às 18h00' },
+      sabado: { inicioHora: 8, inicioMinuto: 30, fimHora: 13, fimMinuto: 0, texto: '08h30 às 13h00' }
     }
-  });
-}
+  };
 
-// Contador Regressivo Completo (Dias, Horas, Minutos e Segundos)
-function atualizarContador() {
-  const alvo = new Date(dataInauguracaoISO).getTime();
-  const agora = new Date().getTime();
-  const diff = alvo - agora;
+  function aplicarPrecoConfigurado(item, tabelaPrecos = {}) {
+    const temPrecoNaTabela = Object.prototype.hasOwnProperty.call(tabelaPrecos, item.id);
+    const precoBruto = temPrecoNaTabela ? tabelaPrecos[item.id] : item.precoRef;
+    const precoValido = typeof precoBruto === 'number' && Number.isFinite(precoBruto) && precoBruto >= 0
+      ? precoBruto
+      : null;
 
-  const elDays = document.getElementById('cd-days');
-  const elHours = document.getElementById('cd-hours');
-  const elMins = document.getElementById('cd-mins');
-  const elSecs = document.getElementById('cd-secs');
-
-  if (!elDays) return;
-
-  if (diff <= 0) {
-    elDays.textContent = '00';
-    elHours.textContent = '00';
-    elMins.textContent = '00';
-    elSecs.textContent = '00';
-    return;
+    return {
+      ...item,
+      precoRef: precoValido
+    };
   }
 
-  const dias = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const horas = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  const segs = Math.floor((diff % (1000 * 60)) / 1000);
-
-  elDays.textContent = String(dias).padStart(2, '0');
-  elHours.textContent = String(horas).padStart(2, '0');
-  elMins.textContent = String(mins).padStart(2, '0');
-  elSecs.textContent = String(segs).padStart(2, '0');
-}
-
-// Barra de Progresso de Vagas VIP
-function atualizarBarraVagas(restantes) {
-  const badge = document.getElementById('vagas-badge');
-  const bar = document.getElementById('vagas-bar');
-  if (badge) badge.textContent = `${restantes} de 20 disponíveis`;
-  const preenchido = Math.min(100, Math.max(15, ((20 - restantes) / 20) * 100 + 55));
-  if (bar) bar.style.width = `${preenchido}%`;
-}
-
-// Envio do Formulário VIP + Abertura do Modal com Cupom
-function enviarParaListaVip(event) {
-  event.preventDefault();
-
-  const nome = sanitizarTexto(document.getElementById('vip-nome').value);
-  const interesse = sanitizarTexto(document.getElementById('vip-interesse').value);
-  const obs = sanitizarTexto(document.getElementById('vip-obs').value);
-
-  if (!nome) return;
-
-  const linhas = [
-    `Olá, Dona Beth! 👋 Sou morador(a) aqui do *Nova Palhoça*!`,
-    ``,
-    `Quero entrar na *Lista VIP de Inauguração (12/12)* do *Cantinho da Dona Beth* para garantir meus *15% de desconto* + 1 pregação de botão de brinde! 🎁`,
-    ``,
-    `👤 *Meu nome:* ${nome}`,
-    `🧵 *O que mais preciso:* ${interesse}`,
-    obs ? `📝 *Detalhe da peça:* ${obs}` : null,
-    `📍 *Endereço da Loja:* ${ENDERECO_OFICIAL}`,
-    `🎟️ *Cupom:* DONABETH15`
-  ].filter(Boolean);
-
-  const textoCodificado = encodeURIComponent(linhas.join('\n'));
-  ultimaUrlWhatsAppGerada = `https://wa.me/${numeroWhatsAppAtivo}?text=${textoCodificado}`;
-
-  atualizarBarraVagas(6);
-  const modal = document.getElementById('success-modal');
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+  function sanitizarTexto(valor, maxLen = 120) {
+    if (!valor) return '';
+    return String(valor)
+      .replace(/[<>]/g, '')
+      .trim()
+      .slice(0, maxLen);
   }
 
-  window.open(ultimaUrlWhatsAppGerada, '_blank', 'noopener,noreferrer');
-}
-
-function reabrirWhatsAppModal() {
-  if (ultimaUrlWhatsAppGerada) {
-    window.open(ultimaUrlWhatsAppGerada, '_blank', 'noopener,noreferrer');
+  function escaparHtml(valor) {
+    return String(valor ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
-}
 
-function fecharModalSucesso() {
-  const modal = document.getElementById('success-modal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+  function normalizarBusca(texto) {
+    return String(texto || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
   }
-}
 
-function copiarCupom() {
-  copiarTexto('DONABETH15').then(() => {
-    const msg = document.getElementById('copy-feedback');
-    if (msg) {
-      msg.textContent = '✅ Código DONABETH15 copiado com sucesso!';
-      msg.classList.add('text-green-700', 'font-bold');
+  function formatarMoeda(valor) {
+    return Number(valor).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    });
+  }
+
+  function formatarExibicaoTelefone(num) {
+    const limpo = String(num).replace(/\D/g, '');
+    if (limpo.length === 13 && limpo.startsWith('55')) {
+      const ddd = limpo.slice(2, 4);
+      const p1 = limpo.slice(4, 9);
+      const p2 = limpo.slice(9, 13);
+      return `+55 (${ddd}) ${p1}-${p2}`;
     }
-  }).catch(() => {
-    const msg = document.getElementById('copy-feedback');
-    if (msg) msg.textContent = 'Não foi possível copiar. Código: DONABETH15';
-  });
-}
+    return `+${limpo}`;
+  }
 
-// Copiar endereço da loja
-function copyAddress() {
-  copiarTexto(ENDERECO_OFICIAL).then(() => {
-    const btn = document.getElementById('btn-copy-address');
-    if (!btn) return;
-    const original = btn.innerHTML;
-    btn.innerHTML = '✅ Endereço Copiado!';
-    setTimeout(() => {
-      btn.innerHTML = original;
-    }, 2500);
-  }).catch(() => {
-    const btn = document.getElementById('btn-copy-address');
-    if (btn) btn.innerHTML = 'Não foi possível copiar';
-  });
-}
+  function obterHorarioBrasilia(agora = new Date(), DateTimeFormatCtor = Intl.DateTimeFormat) {
+    try {
+      const partes = new DateTimeFormatCtor('en-US', {
+        timeZone: 'America/Sao_Paulo',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(agora);
 
-// Compartilhar com um vizinho no WhatsApp
-function compartilharComVizinho() {
-  const texto = [
-    `Vizinhos do Nova Palhoça! 🧵✨`,
-    `No dia *12 de Dezembro* inaugura aqui no nosso bairro o *Cantinho da Dona Beth — Costura, Lãs e Aviamentos* (barras de calça, troca de zíper, consertos de roupas e peças em tricô).`,
-    ``,
-    `📍 *Endereço:* ${ENDERECO_OFICIAL} (atendimento na edícula dos fundos).`,
-    ``,
-    `Quem entrar na Lista VIP antes da inauguração ganha *15% de desconto* no primeiro serviço! Garanta o seu cupom: ${window.location.href}`
-  ].join('\n');
+      const mapa = {};
+      partes.forEach((parte) => {
+        mapa[parte.type] = parte.value;
+      });
 
-  const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
+      const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      return {
+        diaSemana: dias[mapa.weekday] ?? agora.getDay(),
+        horaAtual: Number(mapa.hour),
+        minutoAtual: Number(mapa.minute)
+      };
+    } catch {
+      return {
+        diaSemana: agora.getDay(),
+        horaAtual: agora.getHours(),
+        minutoAtual: agora.getMinutes()
+      };
+    }
+  }
 
-// Chamar direto no botão flutuante
-function abrirWhatsAppDireto() {
-  const msg = encodeURIComponent(
-    `Olá, Dona Beth! Vi a página de inauguração do Cantinho da Dona Beth (${ENDERECO_OFICIAL}) e gostaria de tirar uma dúvida sobre costura/lãs.`
-  );
-  window.open(`https://wa.me/${numeroWhatsAppAtivo}?text=${msg}`, '_blank', 'noopener,noreferrer');
-}
+  function estaAbertoNoHorario({ diaSemana, horaAtual, minutoAtual }, horarios = EMPRESA_PADRAO.horarios) {
+    const minutosDoDia = horaAtual * 60 + minutoAtual;
+    const hSem = horarios.semana || EMPRESA_PADRAO.horarios.semana;
+    const hSab = horarios.sabado || EMPRESA_PADRAO.horarios.sabado;
+    const inicioSemana = hSem.inicioHora * 60 + hSem.inicioMinuto;
+    const fimSemana = hSem.fimHora * 60 + hSem.fimMinuto;
+    const inicioSabado = hSab.inicioHora * 60 + hSab.inicioMinuto;
+    const fimSabado = hSab.fimHora * 60 + hSab.fimMinuto;
 
-document.addEventListener('DOMContentLoaded', () => {
-  atualizarTextosTelefone();
-  atualizarContador();
-  setInterval(atualizarContador, 1000);
-});
+    const abertoSemana = diaSemana >= 1 && diaSemana <= 5 && minutosDoDia >= inicioSemana && minutosDoDia < fimSemana;
+    const abertoSabado = diaSemana === 6 && minutosDoDia >= inicioSabado && minutosDoDia < fimSabado;
+    return abertoSemana || abertoSabado;
+  }
+
+  function calcularResumoItens(sacola, itensCatalogo) {
+    let totalUnidades = 0;
+    let subtotalEstimado = 0;
+    let temItemSobConsulta = false;
+
+    const mapaItens = new Map(itensCatalogo.map((item) => [item.id, item]));
+    const itensDetalhados = [];
+
+    sacola.forEach((entry) => {
+      const item = mapaItens.get(entry.id);
+      if (!item) return;
+      totalUnidades += entry.quantidade;
+      if (item.precoRef !== null) {
+        subtotalEstimado += item.precoRef * entry.quantidade;
+      } else {
+        temItemSobConsulta = true;
+      }
+      itensDetalhados.push({ ...item, quantidade: entry.quantidade });
+    });
+
+    return {
+      itensDetalhados,
+      totalUnidades,
+      subtotalEstimado,
+      temItemSobConsulta
+    };
+  }
+
+  function determinarTipoPedido(sacola, itensCatalogo) {
+    const mapaItens = new Map(itensCatalogo.map((item) => [item.id, item]));
+    let temArmarinho = false;
+    let temLa = false;
+    let temServico = false;
+
+    sacola.forEach((entry) => {
+      const item = mapaItens.get(entry.id);
+      if (!item) return;
+      if (item.tipo === 'servico') temServico = true;
+      else if (item.categoria === 'Armarinho & Aviamentos') temArmarinho = true;
+      else temLa = true;
+    });
+
+    if (temArmarinho && !temLa && !temServico) return 'Pedido de Aviamentos / Armarinho';
+    if (!temArmarinho && temLa && !temServico) return 'Confecção / Encomenda em Lã';
+    if (!temArmarinho && !temLa && temServico) return 'Orçamento de Reparos / Costura';
+    return 'Pedido Misto (Aviamentos e Serviços)';
+  }
+
+  function montarMensagemWhatsApp({
+    tipo,
+    nome,
+    bairro,
+    atendimento,
+    prazo,
+    pagamento,
+    observacoes,
+    resumo
+  }) {
+    const { itensDetalhados, subtotalEstimado, temItemSobConsulta } = resumo;
+
+    const linhas = [
+      `Olá, Dona Beth! 👋`,
+      `Estou enviando um pedido/orçamento pelo site oficial do *Cantinho da Dona Beth*:`,
+      ``,
+      `📌 *Tipo:* ${tipo}`,
+      `👤 *Nome:* ${nome || '(informar nome)'}`,
+      bairro ? `🏡 *Bairro:* ${bairro}` : null
+    ];
+
+    if (itensDetalhados.length > 0) {
+      linhas.push('', `🧺 *Itens selecionados:*`);
+      itensDetalhados.forEach((item) => {
+        const precoInfo = item.precoRef !== null
+          ? ` (ref. a partir de ${formatarMoeda(item.precoRef * item.quantidade)})`
+          : ' (sob consulta)';
+        linhas.push(`• ${item.quantidade}x ${item.nome}${precoInfo}`);
+      });
+
+      if (subtotalEstimado > 0) {
+        const sufixo = temItemSobConsulta ? ' + itens sob consulta' : '';
+        linhas.push(`💰 *Estimativa inicial:* a partir de ${formatarMoeda(subtotalEstimado)}${sufixo}`);
+      }
+    }
+
+    linhas.push(
+      ``,
+      `🤝 *Atendimento:* ${atendimento}`,
+      `⏱️ *Prazo desejado:* ${prazo}`,
+      `💳 *Pagamento preferido:* ${pagamento}`
+    );
+
+    if (observacoes) {
+      linhas.push(``, `📝 *Detalhes / Lista:*`, observacoes);
+    }
+
+    linhas.push(``, `Aguardo seu retorno. Muito obrigado(a)!`);
+
+    return linhas.filter((linha) => linha !== null).join('\n');
+  }
+
+  function criarCardCatalogoHtml(item, quantidade) {
+    const precoLabel = item.precoRef !== null
+      ? `A partir de ${formatarMoeda(item.precoRef)}`
+      : 'Sob consulta';
+
+    const acaoHtml = quantidade > 0
+      ? `
+      <div class="flex items-center justify-between gap-2 bg-bege/80 border border-carmim/30 rounded-xl p-1">
+        <button
+          type="button"
+          onclick="alterarQuantidade('${escaparHtml(item.id)}', -1)"
+          aria-label="Diminuir quantidade de ${escaparHtml(item.nome)}"
+          class="w-8 h-8 rounded-lg bg-white hover:bg-creme text-marrom font-bold text-base flex items-center justify-center shadow-sm transition cursor-pointer"
+        >−</button>
+        <span class="text-xs font-extrabold text-carmim">${quantidade} na sacola</span>
+        <button
+          type="button"
+          onclick="alterarQuantidade('${escaparHtml(item.id)}', 1)"
+          aria-label="Aumentar quantidade de ${escaparHtml(item.nome)}"
+          class="w-8 h-8 rounded-lg bg-carmim hover:bg-carmimHover text-white font-bold text-base flex items-center justify-center shadow-sm transition cursor-pointer"
+        >+</button>
+      </div>
+    `
+      : `
+      <button
+        type="button"
+        onclick="adicionarItem('${escaparHtml(item.id)}')"
+        class="w-full py-2.5 px-3 rounded-xl bg-bege hover:bg-carmim hover:text-white text-marrom font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+      >
+        <span>+</span>
+        <span>${item.tipo === 'servico' ? 'Adicionar ao Orçamento' : 'Adicionar ao Pedido'}</span>
+      </button>
+    `;
+
+    return `
+    <article class="bg-white rounded-2xl border ${quantidade > 0 ? 'border-carmim ring-1 ring-carmim/20' : 'border-dourado/35'} p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+      <div class="space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <span class="w-11 h-11 rounded-xl bg-bege flex items-center justify-center text-2xl shrink-0" aria-hidden="true">
+            ${escaparHtml(item.icone)}
+          </span>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-creme border border-bege text-marromClaro text-right">
+            ${escaparHtml(item.categoria)}
+          </span>
+        </div>
+
+        <div>
+          <h3 class="text-base font-bold text-marrom leading-snug">
+            ${escaparHtml(item.nome)}
+          </h3>
+          <p class="text-xs text-marromClaro mt-1 leading-relaxed">
+            ${escaparHtml(item.descricao)}
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-bege/80">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-carmim">${escaparHtml(precoLabel)}</span>
+          <span class="text-[11px] text-marromClaro">${escaparHtml(item.prazo)}</span>
+        </div>
+        ${acaoHtml}
+      </div>
+    </article>
+  `;
+  }
+
+  function criarItemSacolaHtml(item) {
+    const valorTexto = item.precoRef !== null
+      ? `~ ${formatarMoeda(item.precoRef * item.quantidade)}`
+      : 'Sob consulta';
+
+    return `
+      <div class="bg-creme rounded-xl p-3 border border-bege flex items-center justify-between gap-2.5">
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-marrom truncate">
+            ${escaparHtml(item.icone)} ${escaparHtml(item.nome)}
+          </p>
+          <p class="text-[11px] text-marromClaro mt-0.5">
+            ${escaparHtml(valorTexto)}
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onclick="alterarQuantidade('${escaparHtml(item.id)}', -1)"
+            aria-label="Diminuir quantidade"
+            class="w-7 h-7 rounded-lg bg-white border border-bege hover:bg-bege text-marrom font-bold text-xs flex items-center justify-center cursor-pointer"
+          >−</button>
+          <span class="w-5 text-center text-xs font-extrabold text-marrom">${item.quantidade}</span>
+          <button
+            type="button"
+            onclick="alterarQuantidade('${escaparHtml(item.id)}', 1)"
+            aria-label="Aumentar quantidade"
+            class="w-7 h-7 rounded-lg bg-white border border-bege hover:bg-bege text-marrom font-bold text-xs flex items-center justify-center cursor-pointer"
+          >+</button>
+          <button
+            type="button"
+            onclick="removerItem('${escaparHtml(item.id)}')"
+            aria-label="Remover item"
+            class="w-7 h-7 rounded-lg text-marromClaro hover:text-carmim hover:bg-carmim/10 text-xs flex items-center justify-center cursor-pointer"
+            title="Remover"
+          >✕</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function criarAplicacao({
+    config = root.CANTINHO_CONFIG || {},
+    doc = root.document,
+    win = root,
+    storage = root.localStorage,
+    nav = root.navigator,
+    scheduleTimeout = setTimeout,
+    scheduleInterval = setInterval,
+    nowProvider = () => new Date(),
+    DateTimeFormatCtor = Intl.DateTimeFormat
+  } = {}) {
+    const empresa = { ...EMPRESA_PADRAO, ...config.empresa };
+    const horariosLoja = { ...EMPRESA_PADRAO.horarios, ...config.empresa?.horarios };
+    const tabelaPrecos = config.precos || {};
+
+    const catalogoProdutos = (Array.isArray(config.produtos) ? config.produtos : [])
+      .map((item) => aplicarPrecoConfigurado(item, tabelaPrecos));
+    const catalogoServicos = (Array.isArray(config.servicos) ? config.servicos : [])
+      .map((item) => aplicarPrecoConfigurado(item, tabelaPrecos));
+    const todosItens = [...catalogoProdutos, ...catalogoServicos];
+
+    let sacola = [];
+    let filtroProdutoAtivo = 'Todos';
+    let filtroServicoAtivo = 'Todos';
+    let termoBuscaProduto = '';
+    let ultimaUrlWhatsAppGerada = '';
+    let ultimoResumoGerado = '';
+
+    function buscarItemPorId(id) {
+      return todosItens.find((item) => item.id === id) || null;
+    }
+
+    function obterQuantidadeNaSacola(id) {
+      const encontrado = sacola.find((entry) => entry.id === id);
+      return encontrado ? encontrado.quantidade : 0;
+    }
+
+    function carregarSacolaSalva() {
+      try {
+        const bruto = storage.getItem(STORAGE_KEY_SACOLA);
+        if (!bruto) return;
+        const parsed = JSON.parse(bruto);
+        if (!Array.isArray(parsed)) return;
+        sacola = parsed
+          .filter((entry) => entry && buscarItemPorId(entry.id) && Number(entry.quantidade) > 0)
+          .map((entry) => ({
+            id: entry.id,
+            quantidade: Math.min(99, Math.floor(Number(entry.quantidade)))
+          }));
+      } catch {
+        sacola = [];
+      }
+    }
+
+    function salvarSacola() {
+      try {
+        storage.setItem(STORAGE_KEY_SACOLA, JSON.stringify(sacola));
+      } catch {
+        // Ignora falha caso armazenamento local esteja indisponível
+      }
+    }
+
+    function mostrarToast(mensagem) {
+      const container = doc.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = doc.createElement('div');
+      toast.className = 'toast-enter pointer-events-auto bg-marrom text-creme text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-dourado/50';
+      toast.textContent = mensagem;
+      container.appendChild(toast);
+
+      scheduleTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        scheduleTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    function atualizarTextosTelefone() {
+      const formatado = formatarExibicaoTelefone(empresa.whatsapp);
+      const footerPhone = doc.getElementById('footer-phone-display');
+      const contactPhone = doc.getElementById('contact-phone-display');
+      const footerCopyright = doc.getElementById('footer-copyright');
+      const policyCompany = doc.getElementById('policy-company-info');
+      const policyAddress = doc.getElementById('policy-address-info');
+
+      if (footerPhone) footerPhone.textContent = `WhatsApp: ${formatado}`;
+      if (contactPhone) contactPhone.textContent = formatado;
+      if (footerCopyright) {
+        footerCopyright.textContent = `© 2026 Cantinho da Dona Beth — ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}. Todos os direitos reservados.`;
+      }
+      if (policyCompany) {
+        policyCompany.textContent = `Razão Social: ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}`;
+      }
+      if (policyAddress) {
+        policyAddress.textContent = `Endereço: ${empresa.endereco} · WhatsApp: ${formatado}`;
+      }
+    }
+
+    function atualizarStatusFuncionamento() {
+      const horarioAtual = obterHorarioBrasilia(nowProvider(), DateTimeFormatCtor);
+      const aberto = estaAbertoNoHorario(horarioAtual, horariosLoja);
+
+      const dotTopo = doc.getElementById('status-dot-topo');
+      const statusHero = doc.getElementById('status-loja-hero');
+      const statusLoc = doc.getElementById('status-loja-localizacao');
+
+      if (dotTopo) {
+        dotTopo.classList.toggle('bg-whats', aberto);
+        dotTopo.classList.toggle('bg-dourado', !aberto);
+      }
+
+      if (statusHero) {
+        statusHero.textContent = aberto
+          ? '● Aberto agora • Nova Palhoça'
+          : '● Envie seu pedido no WhatsApp';
+        statusHero.className = aberto
+          ? 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-whats/15 text-whatsEscuro mb-1'
+          : 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-bege text-marromClaro mb-1';
+      }
+
+      if (statusLoc) {
+        statusLoc.textContent = aberto ? 'Aberto agora' : 'Recados no WhatsApp';
+        statusLoc.className = aberto
+          ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-whats/15 text-whatsEscuro'
+          : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-bege text-marromClaro';
+      }
+    }
+
+    function renderizarFiltros({ containerId, itens, ativo, handlerName, classeAtivo, classeHover }) {
+      const container = doc.getElementById(containerId);
+      if (!container) return;
+
+      const categorias = ['Todos', ...new Set(itens.map((item) => item.categoria))];
+      container.innerHTML = categorias
+        .map((cat) => {
+          const selecionado = cat === ativo;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${selecionado}"
+              onclick="${handlerName}('${escaparHtml(cat)}')"
+              class="shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+                selecionado
+                  ? `${classeAtivo} shadow-sm`
+                  : `bg-white text-marrom border border-dourado/40 ${classeHover}`
+              }"
+            >
+              ${escaparHtml(cat)}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderizarFiltrosProdutos() {
+      renderizarFiltros({
+        containerId: 'produtos-filtros',
+        itens: catalogoProdutos,
+        ativo: filtroProdutoAtivo,
+        handlerName: 'selecionarFiltroProduto',
+        classeAtivo: 'bg-marrom text-creme',
+        classeHover: 'hover:bg-creme'
+      });
+    }
+
+    function renderizarFiltrosServicos() {
+      renderizarFiltros({
+        containerId: 'servicos-filtros',
+        itens: catalogoServicos,
+        ativo: filtroServicoAtivo,
+        handlerName: 'selecionarFiltroServico',
+        classeAtivo: 'bg-carmim text-white',
+        classeHover: 'hover:bg-bege'
+      });
+    }
+
+    function renderizarProdutos() {
+      const grid = doc.getElementById('produtos-grid');
+      if (!grid) return;
+
+      const buscaNormalizada = normalizarBusca(termoBuscaProduto);
+      const filtrados = catalogoProdutos.filter((item) => {
+        const matchCategoria = filtroProdutoAtivo === 'Todos' || item.categoria === filtroProdutoAtivo;
+        if (!matchCategoria) return false;
+        if (!buscaNormalizada) return true;
+        const alvo = normalizarBusca(`${item.nome} ${item.descricao} ${item.categoria}`);
+        return alvo.includes(buscaNormalizada);
+      });
+
+      if (filtrados.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-marrom">Nenhum produto encontrado para essa busca.</p>
+            <p class="text-xs text-marromClaro">
+              Procurando um aviamento, cor de linha ou lã específica? Descreva direto no formulário de pedido abaixo ou pergunte no WhatsApp!
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtrados
+        .map((item) => criarCardCatalogoHtml(item, obterQuantidadeNaSacola(item.id)))
+        .join('');
+    }
+
+    function renderizarServicos() {
+      const grid = doc.getElementById('servicos-grid');
+      if (!grid) return;
+
+      const filtrados = filtroServicoAtivo === 'Todos'
+        ? catalogoServicos
+        : catalogoServicos.filter((item) => item.categoria === filtroServicoAtivo);
+
+      grid.innerHTML = filtrados
+        .map((item) => criarCardCatalogoHtml(item, obterQuantidadeNaSacola(item.id)))
+        .join('');
+    }
+
+    function popularSeletorRapido() {
+      const select = doc.getElementById('quick-add-select');
+      if (!select) return;
+
+      const formatarOpcao = (item) => {
+        const preco = item.precoRef !== null ? ` (a partir de ${formatarMoeda(item.precoRef)})` : ' (sob consulta)';
+        return `<option value="${escaparHtml(item.id)}">${escaparHtml(item.icone)} ${escaparHtml(item.nome)}${escaparHtml(preco)}</option>`;
+      };
+
+      const optAviamentos = catalogoProdutos
+        .filter((item) => item.categoria === 'Armarinho & Aviamentos')
+        .map(formatarOpcao)
+        .join('');
+
+      const optLas = catalogoProdutos
+        .filter((item) => item.categoria !== 'Armarinho & Aviamentos')
+        .map(formatarOpcao)
+        .join('');
+
+      const optServicos = catalogoServicos
+        .map(formatarOpcao)
+        .join('');
+
+      select.innerHTML = `
+        <optgroup label="🧵 Aviamentos & Armarinho">${optAviamentos}</optgroup>
+        <optgroup label="🧶 Confecção em Lã & Tricô">${optLas}</optgroup>
+        <optgroup label="🪡 Reparos e Ajustes de Costura">${optServicos}</optgroup>
+      `;
+    }
+
+    function selecionarFiltroProduto(categoria) {
+      filtroProdutoAtivo = categoria;
+      renderizarFiltrosProdutos();
+      renderizarProdutos();
+    }
+
+    function selecionarFiltroServico(categoria) {
+      filtroServicoAtivo = categoria;
+      renderizarFiltrosServicos();
+      renderizarServicos();
+    }
+
+    function filtrarBuscaProdutos(valor) {
+      termoBuscaProduto = valor || '';
+      renderizarProdutos();
+    }
+
+    function sincronizarTipoPedidoComSacola() {
+      if (sacola.length === 0) return;
+      const valorAlvo = determinarTipoPedido(sacola, todosItens);
+      const radio = doc.querySelector(`input[name="tipo-pedido"][value="${valorAlvo}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function calcularResumoSacola() {
+      return calcularResumoItens(sacola, todosItens);
+    }
+
+    function renderizarSacola() {
+      const { itensDetalhados, totalUnidades, subtotalEstimado, temItemSobConsulta } = calcularResumoSacola();
+
+      const headerCount = doc.getElementById('header-cart-count');
+      const floatingPill = doc.getElementById('floating-cart-pill');
+      const floatingText = doc.getElementById('floating-cart-text');
+      const subtitle = doc.getElementById('cart-summary-subtitle');
+      const btnLimpar = doc.getElementById('btn-limpar-sacola');
+      const container = doc.getElementById('cart-items-container');
+      const totalEl = doc.getElementById('cart-total-estimado');
+      const notaEl = doc.getElementById('cart-total-nota');
+
+      if (headerCount) headerCount.textContent = String(totalUnidades);
+
+      if (floatingPill && floatingText) {
+        if (totalUnidades > 0) {
+          floatingPill.classList.remove('hidden');
+          floatingPill.classList.add('inline-flex');
+          floatingText.textContent = totalUnidades === 1 ? '1 item no pedido' : `${totalUnidades} itens no pedido`;
+        } else {
+          floatingPill.classList.add('hidden');
+          floatingPill.classList.remove('inline-flex');
+        }
+      }
+
+      if (btnLimpar) {
+        btnLimpar.classList.toggle('hidden', totalUnidades === 0);
+      }
+
+      if (subtitle) {
+        subtitle.textContent = totalUnidades === 0
+          ? 'Nenhum item selecionado ainda'
+          : totalUnidades === 1
+            ? '1 item selecionado para o pedido'
+            : `${totalUnidades} itens selecionados para o pedido`;
+      }
+
+      if (container) {
+        if (itensDetalhados.length === 0) {
+          container.innerHTML = `
+            <div class="bg-creme border border-dashed border-dourado/60 rounded-2xl p-5 text-center space-y-2">
+              <div class="text-2xl">🧵</div>
+              <p class="text-xs font-bold text-marrom">Sua sacola está vazia</p>
+              <p class="text-[11px] text-marromClaro leading-relaxed">
+                Adicione aviamentos, peças em lã ou reparos acima — ou apenas escreva sua lista no formulário ao lado para enviar no WhatsApp!
+              </p>
+            </div>
+          `;
+        } else {
+          container.innerHTML = itensDetalhados.map(criarItemSacolaHtml).join('');
+        }
+      }
+
+      if (totalEl && notaEl) {
+        if (itensDetalhados.length === 0) {
+          totalEl.textContent = 'Sob consulta';
+          notaEl.textContent = 'Adicione aviamentos, peças em lã ou reparos acima — ou descreva sua lista ao lado para receber o orçamento no WhatsApp.';
+        } else if (subtotalEstimado > 0 && temItemSobConsulta) {
+          totalEl.textContent = `A partir de ${formatarMoeda(subtotalEstimado)} + consulta`;
+          notaEl.textContent = 'Estimativa inicial dos itens com valor base + aviamentos/itens sob consulta. O valor exato é confirmado pela Dona Beth no WhatsApp.';
+        } else if (subtotalEstimado > 0) {
+          totalEl.textContent = `A partir de ${formatarMoeda(subtotalEstimado)}`;
+          notaEl.textContent = 'Valor de referência inicial. A Dona Beth confirma o orçamento final conforme cores, tamanhos ou detalhes da peça.';
+        } else {
+          totalEl.textContent = 'Sob consulta';
+          notaEl.textContent = 'Os aviamentos e itens escolhidos variam conforme cor, metragem ou modelo. Envie no WhatsApp para receber o orçamento certinho!';
+        }
+      }
+    }
+
+    function montarTextoMensagemWhatsApp() {
+      const tipoInput = doc.querySelector('input[name="tipo-pedido"]:checked');
+      return montarMensagemWhatsApp({
+        tipo: sanitizarTexto(tipoInput ? tipoInput.value : 'Pedido de Aviamentos / Armarinho', 80),
+        nome: sanitizarTexto(doc.getElementById('cliente-nome')?.value, 70),
+        bairro: sanitizarTexto(doc.getElementById('cliente-bairro')?.value, 60),
+        atendimento: sanitizarTexto(doc.getElementById('pedido-atendimento')?.value, 80),
+        prazo: sanitizarTexto(doc.getElementById('pedido-prazo')?.value, 80),
+        pagamento: sanitizarTexto(doc.getElementById('pedido-pagamento')?.value, 50),
+        observacoes: sanitizarTexto(doc.getElementById('pedido-observacoes')?.value, 400),
+        resumo: calcularResumoSacola()
+      });
+    }
+
+    function atualizarPreviaMensagem() {
+      const preview = doc.getElementById('whatsapp-preview-text');
+      if (!preview) return;
+      preview.textContent = montarTextoMensagemWhatsApp();
+    }
+
+    function atualizarInterfaceCompleta() {
+      renderizarProdutos();
+      renderizarServicos();
+      renderizarSacola();
+      atualizarPreviaMensagem();
+    }
+
+    function adicionarItem(id, silencioso = false) {
+      const item = buscarItemPorId(id);
+      if (!item) return;
+
+      const existente = sacola.find((entry) => entry.id === id);
+      if (existente) {
+        existente.quantidade = Math.min(99, existente.quantidade + 1);
+      } else {
+        sacola.push({ id, quantidade: 1 });
+      }
+
+      sincronizarTipoPedidoComSacola();
+      salvarSacola();
+      atualizarInterfaceCompleta();
+
+      if (!silencioso) {
+        mostrarToast(`✓ ${item.nome} adicionado à sacola!`);
+      }
+    }
+
+    function alterarQuantidade(id, delta) {
+      const indice = sacola.findIndex((entry) => entry.id === id);
+      if (indice === -1) return;
+
+      const novaQtd = sacola[indice].quantidade + delta;
+      if (novaQtd <= 0) {
+        sacola.splice(indice, 1);
+      } else {
+        sacola[indice].quantidade = Math.min(99, novaQtd);
+      }
+
+      sincronizarTipoPedidoComSacola();
+      salvarSacola();
+      atualizarInterfaceCompleta();
+    }
+
+    function removerItem(id) {
+      sacola = sacola.filter((entry) => entry.id !== id);
+      sincronizarTipoPedidoComSacola();
+      salvarSacola();
+      atualizarInterfaceCompleta();
+    }
+
+    function limparSacola() {
+      if (sacola.length === 0) return;
+      sacola = [];
+      salvarSacola();
+      atualizarInterfaceCompleta();
+      mostrarToast('Sacola limpa.');
+    }
+
+    function adicionarAtalhoHero(id) {
+      adicionarItem(id);
+      const secao = doc.getElementById('orcamento');
+      if (secao) secao.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function adicionarDoSeletorRapido() {
+      const select = doc.getElementById('quick-add-select');
+      if (!select || !select.value) return;
+      adicionarItem(select.value);
+    }
+
+    function iniciarEncomendaPersonalizada() {
+      const radioLa = doc.querySelector('input[name="tipo-pedido"][value="Confecção / Encomenda em Lã"]');
+      if (radioLa) radioLa.checked = true;
+      atualizarPreviaMensagem();
+
+      const secao = doc.getElementById('orcamento');
+      if (secao) secao.scrollIntoView({ behavior: 'smooth' });
+
+      scheduleTimeout(() => {
+        const obs = doc.getElementById('pedido-observacoes');
+        if (obs) {
+          obs.focus();
+          if (!obs.value.trim()) {
+            obs.placeholder = 'Descreva a peça em lã desejada (ex: casaquinho de bebê tamanho P, cor bege, ou touca adulto cor vinho)...';
+          }
+        }
+      }, 450);
+    }
+
+    function alternarModal(modalId, abrir, bloquearScroll = false) {
+      const modal = doc.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.toggle('hidden', !abrir);
+      modal.classList.toggle('flex', abrir);
+      if (bloquearScroll && doc.body) {
+        doc.body.classList.toggle('overflow-hidden', abrir);
+      }
+    }
+
+    function dispararEnvioPeloFormulario() {
+      const form = doc.getElementById('orcamento-form');
+      if (!form) return;
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    function enviarPedidoWhatsApp(event) {
+      event.preventDefault();
+
+      const campoNome = doc.getElementById('cliente-nome');
+      const campoObs = doc.getElementById('pedido-observacoes');
+      const nome = sanitizarTexto(campoNome?.value, 70);
+      const obs = sanitizarTexto(campoObs?.value, 400);
+
+      if (!nome) {
+        mostrarToast('Por favor, informe o seu nome para continuar.');
+        if (campoNome) campoNome.focus();
+        return;
+      }
+
+      if (sacola.length === 0 && !obs) {
+        mostrarToast('Adicione pelo menos 1 item ou descreva o que precisa nos detalhes.');
+        if (campoObs) campoObs.focus();
+        return;
+      }
+
+      ultimoResumoGerado = montarTextoMensagemWhatsApp();
+      ultimaUrlWhatsAppGerada = `https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(ultimoResumoGerado)}`;
+
+      const modalSummary = doc.getElementById('modal-order-summary');
+      if (modalSummary) modalSummary.textContent = ultimoResumoGerado;
+      alternarModal('order-modal', true, true);
+
+      win.open(ultimaUrlWhatsAppGerada, '_blank', 'noopener,noreferrer');
+    }
+
+    function reabrirWhatsAppModal() {
+      if (ultimaUrlWhatsAppGerada) {
+        win.open(ultimaUrlWhatsAppGerada, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function fecharModalPedido(deveLimparSacola = false) {
+      alternarModal('order-modal', false, true);
+      if (deveLimparSacola) {
+        sacola = [];
+        salvarSacola();
+        const obs = doc.getElementById('pedido-observacoes');
+        if (obs) obs.value = '';
+        atualizarInterfaceCompleta();
+        mostrarToast('Sacola limpa para um novo pedido!');
+      }
+    }
+
+    function copiarTexto(texto) {
+      if (nav && nav.clipboard && win.isSecureContext) {
+        return nav.clipboard.writeText(texto);
+      }
+
+      return new Promise((resolve, reject) => {
+        const textarea = doc.createElement('textarea');
+        textarea.value = texto;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        doc.body.appendChild(textarea);
+        textarea.select();
+        const copiado = doc.execCommand('copy');
+        doc.body.removeChild(textarea);
+
+        if (copiado) resolve();
+        else reject(new Error('Não foi possível copiar o texto'));
+      });
+    }
+
+    function copiarResumoPedido(usarUltimoEnviado = false) {
+      const texto = usarUltimoEnviado && ultimoResumoGerado
+        ? ultimoResumoGerado
+        : montarTextoMensagemWhatsApp();
+      return copiarTexto(texto)
+        .then(() => mostrarToast('✅ Resumo do pedido copiado!'))
+        .catch(() => mostrarToast('Não foi possível copiar o resumo automaticamente.'));
+    }
+
+    function copyAddress() {
+      return copiarTexto(empresa.endereco)
+        .then(() => {
+          const btn = doc.getElementById('btn-copy-address');
+          if (btn) {
+            const original = btn.innerHTML;
+            btn.innerHTML = '✅ Endereço Copiado!';
+            scheduleTimeout(() => {
+              btn.innerHTML = original;
+            }, 2400);
+          }
+          mostrarToast('✅ Endereço copiado!');
+        })
+        .catch(() => mostrarToast('Não foi possível copiar o endereço.'));
+    }
+
+    function copiarTelefone() {
+      const formatado = formatarExibicaoTelefone(empresa.whatsapp);
+      return copiarTexto(formatado)
+        .then(() => mostrarToast(`✅ Telefone ${formatado} copiado!`))
+        .catch(() => mostrarToast('Não foi possível copiar o telefone.'));
+    }
+
+    function compartilharComVizinho() {
+      const texto = [
+        `Oi! Conhece o *Cantinho da Dona Beth — Aviamentos, Lãs e Reparos* aqui no Nova Palhoça? 🧵✨`,
+        `Lá tem linhas, zíperes, botões, elásticos, agulhas e novelos de lã, além de confecção de peças em lã/tricô e reparos de costura!`,
+        ``,
+        `📍 *Endereço:* ${empresa.endereco} (atendimento na edícula dos fundos).`,
+        `🌐 *Site para pedidos e orçamentos:* ${win.location.href}`
+      ].join('\n');
+
+      win.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function abrirWhatsAppDireto(mensagemCustom) {
+      const texto = mensagemCustom || `Olá, Dona Beth! Vi o site oficial do Cantinho da Dona Beth (${empresa.endereco}) e gostaria de tirar uma dúvida sobre aviamentos, peças em lã ou reparos.`;
+      win.open(`https://wa.me/${empresa.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function abrirModalPolitica() {
+      alternarModal('policy-modal', true, true);
+    }
+
+    function fecharModalPolitica() {
+      alternarModal('policy-modal', false, true);
+    }
+
+    function definirEstadoMenuMobile(aberto) {
+      const menu = doc.getElementById('mobile-menu');
+      const btn = doc.getElementById('btn-mobile-menu');
+      const iconOpen = doc.getElementById('icon-menu-open');
+      const iconClose = doc.getElementById('icon-menu-close');
+      if (!menu) return;
+
+      menu.classList.toggle('hidden', !aberto);
+      if (btn) btn.setAttribute('aria-expanded', String(aberto));
+      if (iconOpen) iconOpen.classList.toggle('hidden', aberto);
+      if (iconClose) iconClose.classList.toggle('hidden', !aberto);
+    }
+
+    function toggleMobileMenu() {
+      const menu = doc.getElementById('mobile-menu');
+      if (!menu) return;
+      definirEstadoMenuMobile(menu.classList.contains('hidden'));
+    }
+
+    function fecharMobileMenu() {
+      definirEstadoMenuMobile(false);
+    }
+
+    function iniciar() {
+      carregarSacolaSalva();
+      atualizarTextosTelefone();
+      atualizarStatusFuncionamento();
+      scheduleInterval(atualizarStatusFuncionamento, 60000);
+
+      renderizarFiltrosProdutos();
+      renderizarFiltrosServicos();
+      popularSeletorRapido();
+      atualizarInterfaceCompleta();
+
+      const modal = doc.getElementById('order-modal');
+      if (modal) {
+        modal.addEventListener('click', (event) => {
+          if (event.target === modal) fecharModalPedido(false);
+        });
+      }
+
+      const policyModal = doc.getElementById('policy-modal');
+      if (policyModal) {
+        policyModal.addEventListener('click', (event) => {
+          if (event.target === policyModal) fecharModalPolitica();
+        });
+      }
+
+      doc.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          fecharModalPedido(false);
+          fecharModalPolitica();
+          fecharMobileMenu();
+        }
+      });
+    }
+
+    const api = {
+      obterSacola: () => sacola.map((entry) => ({ ...entry })),
+      buscarItemPorId,
+      obterQuantidadeNaSacola,
+      carregarSacolaSalva,
+      salvarSacola,
+      mostrarToast,
+      atualizarTextosTelefone,
+      atualizarStatusFuncionamento,
+      renderizarFiltrosProdutos,
+      renderizarFiltrosServicos,
+      renderizarProdutos,
+      renderizarServicos,
+      popularSeletorRapido,
+      selecionarFiltroProduto,
+      selecionarFiltroServico,
+      filtrarBuscaProdutos,
+      adicionarItem,
+      alterarQuantidade,
+      removerItem,
+      limparSacola,
+      adicionarAtalhoHero,
+      adicionarDoSeletorRapido,
+      iniciarEncomendaPersonalizada,
+      sincronizarTipoPedidoComSacola,
+      calcularResumoSacola,
+      renderizarSacola,
+      montarTextoMensagemWhatsApp,
+      atualizarPreviaMensagem,
+      atualizarInterfaceCompleta,
+      dispararEnvioPeloFormulario,
+      enviarPedidoWhatsApp,
+      reabrirWhatsAppModal,
+      fecharModalPedido,
+      copiarTexto,
+      copiarResumoPedido,
+      copyAddress,
+      copiarTelefone,
+      compartilharComVizinho,
+      abrirWhatsAppDireto,
+      abrirModalPolitica,
+      fecharModalPolitica,
+      toggleMobileMenu,
+      fecharMobileMenu,
+      iniciar
+    };
+
+    return api;
+  }
+
+  function inicializarNoNavegador(win, doc) {
+    const app = criarAplicacao({
+      config: win.CANTINHO_CONFIG,
+      doc,
+      win,
+      storage: win.localStorage,
+      nav: win.navigator,
+      scheduleTimeout: win.setTimeout || setTimeout,
+      scheduleInterval: win.setInterval || setInterval
+    });
+
+    Object.assign(win, app);
+    doc.addEventListener('DOMContentLoaded', () => app.iniciar());
+    return app;
+  }
+
+  const exportsApi = {
+    STORAGE_KEY_SACOLA,
+    EMPRESA_PADRAO,
+    aplicarPrecoConfigurado,
+    sanitizarTexto,
+    escaparHtml,
+    normalizarBusca,
+    formatarMoeda,
+    formatarExibicaoTelefone,
+    obterHorarioBrasilia,
+    estaAbertoNoHorario,
+    calcularResumoItens,
+    determinarTipoPedido,
+    montarMensagemWhatsApp,
+    criarCardCatalogoHtml,
+    criarItemSacolaHtml,
+    criarAplicacao,
+    inicializarNoNavegador
+  };
+
+  /* node:coverage disable */
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exportsApi;
+  } else if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    inicializarNoNavegador(window, document);
+  }
+  /* node:coverage enable */
+})(globalThis);
