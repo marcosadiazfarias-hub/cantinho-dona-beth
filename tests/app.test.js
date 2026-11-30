@@ -1,4 +1,4 @@
-const test = require('node:test');
+const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const config = require('../public/config.js');
@@ -276,7 +276,9 @@ function createMockEnv({
 // 1. TESTES DAS FUNÇÕES PURAS DE DOMÍNIO
 // ---------------------------------------------------------------------------
 
-test('aplicarPrecoConfigurado prioriza tabela, aceita 0, rejeita inválidos e aplica fallback', () => {
+describe('app: funções puras de domínio', () => {
+
+it('aplicarPrecoConfigurado prioriza tabela, aceita 0, rejeita inválidos e aplica fallback', () => {
   assert.equal(aplicarPrecoConfigurado({ id: 'a' }, { a: 25 }).precoRef, 25);
   assert.equal(aplicarPrecoConfigurado({ id: 'a' }, { a: 0 }).precoRef, 0);
   assert.equal(aplicarPrecoConfigurado({ id: 'a' }, { a: null }).precoRef, null);
@@ -287,7 +289,7 @@ test('aplicarPrecoConfigurado prioriza tabela, aceita 0, rejeita inválidos e ap
   assert.equal(aplicarPrecoConfigurado({ id: 'c' }).precoRef, null);
 });
 
-test('sanitizarTexto, escaparHtml, normalizarBusca, formatarMoeda e formatarExibicaoTelefone', () => {
+it('sanitizarTexto, escaparHtml, normalizarBusca, formatarMoeda e formatarExibicaoTelefone', () => {
   assert.equal(sanitizarTexto(''), '');
   assert.equal(sanitizarTexto(null), '');
   assert.equal(sanitizarTexto('  <script>Ana</script>  ', 10), 'scriptAna/');
@@ -304,7 +306,7 @@ test('sanitizarTexto, escaparHtml, normalizarBusca, formatarMoeda e formatarExib
   assert.equal(formatarExibicaoTelefone('48988044370'), '+48988044370');
 });
 
-test('obterHorarioBrasilia usa Intl.DateTimeFormat, trata weekday desconhecido e fallback em erro', () => {
+it('obterHorarioBrasilia usa Intl.DateTimeFormat, trata weekday desconhecido e fallback em erro', () => {
   const data = new Date('2026-11-26T15:30:00Z'); // Quinta-feira 12:30 BRT
   const res = obterHorarioBrasilia(data);
   assert.equal(res.diaSemana, 4);
@@ -338,7 +340,7 @@ test('obterHorarioBrasilia usa Intl.DateTimeFormat, trata weekday desconhecido e
   assert.equal(fallback.minutoAtual, data.getMinutes());
 });
 
-test('estaAbertoNoHorario valida semana, sábado, domingo e fallback de horários parciais', () => {
+it('estaAbertoNoHorario valida semana, sábado, domingo e fallback de horários parciais', () => {
   assert.equal(estaAbertoNoHorario({ diaSemana: 1, horaAtual: 8, minutoAtual: 30 }), true);
   assert.equal(estaAbertoNoHorario({ diaSemana: 5, horaAtual: 17, minutoAtual: 59 }), true);
   assert.equal(estaAbertoNoHorario({ diaSemana: 5, horaAtual: 18, minutoAtual: 0 }), false);
@@ -349,7 +351,7 @@ test('estaAbertoNoHorario valida semana, sábado, domingo e fallback de horário
   assert.equal(estaAbertoNoHorario({ diaSemana: 2, horaAtual: 10, minutoAtual: 0 }, {}), true);
 });
 
-test('calcularResumoItens e determinarTipoPedido cobrem todas as combinações e ignoram IDs inexistentes', () => {
+it('calcularResumoItens e determinarTipoPedido cobrem todas as combinações e ignoram IDs inexistentes', () => {
   const itens = [
     { id: 'avi', tipo: 'produto', categoria: 'Armarinho & Aviamentos', precoRef: null },
     { id: 'la', tipo: 'produto', categoria: 'Confecção em Lã & Tricô', precoRef: 50 },
@@ -375,7 +377,7 @@ test('calcularResumoItens e determinarTipoPedido cobrem todas as combinações e
   assert.equal(determinarTipoPedido([{ id: 'avi', quantidade: 1 }, { id: 'srv', quantidade: 1 }], itens), 'Pedido Misto (Aviamentos e Serviços)');
 });
 
-test('montarMensagemWhatsApp formata cenários com/sem itens, com/sem preço, bairro e observações', () => {
+it('montarMensagemWhatsApp formata cenários com/sem itens, com/sem preço, bairro e observações', () => {
   const msgCompleta = montarMensagemWhatsApp({
     tipo: 'Pedido Misto',
     nome: 'Ana',
@@ -449,7 +451,7 @@ test('montarMensagemWhatsApp formata cenários com/sem itens, com/sem preço, ba
   assert.equal(msgSemItens.includes('Itens selecionados:'), false);
 });
 
-test('criarCardCatalogoHtml e criarItemSacolaHtml renderizam estado vazio, com quantidade, produto e serviço', () => {
+it('criarCardCatalogoHtml e criarItemSacolaHtml renderizam estado vazio, com quantidade, produto e serviço', () => {
   const srv = { id: 's1', tipo: 'servico', categoria: 'Barras', icone: '👖', nome: 'Barra', descricao: 'Desc', prazo: '1d', precoRef: 25 };
   const prd = { id: 'p1', tipo: 'produto', categoria: 'Armarinho', icone: '🧵', nome: 'Linha', descricao: 'Desc', prazo: 'Loja', precoRef: null };
 
@@ -462,11 +464,15 @@ test('criarCardCatalogoHtml e criarItemSacolaHtml renderizam estado vazio, com q
   assert.ok(criarItemSacolaHtml({ ...prd, quantidade: 1 }).includes('Sob consulta'));
 });
 
+});
+
 // ---------------------------------------------------------------------------
 // 2. TESTES DO CONTROLADOR DE APLICAÇÃO (criarAplicacao)
 // ---------------------------------------------------------------------------
 
-test('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e eventos', () => {
+describe('app: controlador criarAplicacao e inicialização', () => {
+
+it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e eventos', () => {
   const env = createMockEnv({ now: new Date('2026-11-26T14:00:00Z') }); // Quinta 11h BRT -> aberto
   env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify([
     { id: 'prd-linhas', quantidade: 2 },
@@ -514,14 +520,14 @@ test('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor 
   assert.equal(env.elements.get('mobile-menu').classList.contains('hidden'), true);
 });
 
-test('status de funcionamento fora do horário exibe recados no WhatsApp', () => {
+it('status de funcionamento fora do horário exibe recados no WhatsApp', () => {
   const env = createMockEnv({ now: new Date('2026-11-29T15:00:00Z') }); // Domingo
   env.app.atualizarStatusFuncionamento();
   assert.equal(env.elements.get('status-loja-localizacao').textContent, 'Recados no WhatsApp');
   assert.equal(env.elements.get('status-dot-topo').classList.contains('bg-dourado'), true);
 });
 
-test('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de storage', () => {
+it('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de storage', () => {
   const env = createMockEnv();
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
@@ -540,7 +546,7 @@ test('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de st
   assert.deepEqual(envErr.app.obterSacola(), []);
 });
 
-test('filtros, busca de produtos e estado vazio funcionam corretamente', () => {
+it('filtros, busca de produtos e estado vazio funcionam corretamente', () => {
   const env = createMockEnv();
   env.app.selecionarFiltroProduto('Armarinho & Aviamentos');
   assert.ok(env.elements.get('produtos-grid').innerHTML.includes('Linhas de Costura'));
@@ -558,7 +564,7 @@ test('filtros, busca de produtos e estado vazio funcionam corretamente', () => {
   assert.ok(env.elements.get('servicos-grid').innerHTML.includes('Barra de Calça Jeans'));
 });
 
-test('operações da sacola (adicionar, incrementar, decrementar, remover, limpar, totais e toasts)', () => {
+it('operações da sacola (adicionar, incrementar, decrementar, remover, limpar, totais e toasts)', () => {
   const env = createMockEnv();
 
   // Ignora item inexistente e alterarQuantidade em item não presente
@@ -606,7 +612,7 @@ test('operações da sacola (adicionar, incrementar, decrementar, remover, limpa
   assert.equal(env.elements.get('floating-cart-pill').classList.contains('hidden'), true);
 });
 
-test('atalho do hero, seletor rápido, encomenda personalizada e envio do formulário', () => {
+it('atalho do hero, seletor rápido, encomenda personalizada e envio do formulário', () => {
   const env = createMockEnv();
 
   env.app.adicionarAtalhoHero('prd-linhas');
@@ -641,7 +647,7 @@ test('atalho do hero, seletor rápido, encomenda personalizada e envio do formul
   assert.equal(envFallbackForm.elements.get('orcamento-form').dispatchedEvents.length, 1);
 });
 
-test('enviarPedidoWhatsApp valida campos, abre WhatsApp/modal, reabre e limpa sacola ao fechar', () => {
+it('enviarPedidoWhatsApp valida campos, abre WhatsApp/modal, reabre e limpa sacola ao fechar', () => {
   const env = createMockEnv();
   const fakeEvent = { preventDefault() {} };
 
@@ -685,7 +691,7 @@ test('enviarPedidoWhatsApp valida campos, abre WhatsApp/modal, reabre e limpa sa
   assert.equal(env.elements.get('pedido-observacoes').value, '');
 });
 
-test('copiarTexto, copiarResumoPedido, copyAddress, copiarTelefone, compartilhar e abrirWhatsAppDireto', async () => {
+it('copiarTexto, copiarResumoPedido, copyAddress, copiarTelefone, compartilhar e abrirWhatsAppDireto', async () => {
   // 1. Via Clipboard API em contexto seguro
   const copied = [];
   const envSecure = createMockEnv({
@@ -736,7 +742,7 @@ test('copiarTexto, copiarResumoPedido, copyAddress, copiarTelefone, compartilhar
   assert.ok(envFallbackFail.createdElements.some((el) => el.textContent.includes('Não foi possível copiar')));
 });
 
-test('toggleMobileMenu e fecharMobileMenu alternam classes e atributos ARIA', () => {
+it('toggleMobileMenu e fecharMobileMenu alternam classes e atributos ARIA', () => {
   const env = createMockEnv();
   const menu = env.elements.get('mobile-menu');
   const btn = env.elements.get('btn-mobile-menu');
@@ -755,7 +761,7 @@ test('toggleMobileMenu e fecharMobileMenu alternam classes e atributos ARIA', ()
   assert.equal(menu.classList.contains('hidden'), true);
 });
 
-test('aplicação tolera DOM incompleto/ausente e configuração vazia sem lançar erros', async () => {
+it('aplicação tolera DOM incompleto/ausente e configuração vazia sem lançar erros', async () => {
   const envEmpty = createMockEnv({
     withDom: false,
     customConfig: {},
@@ -810,30 +816,30 @@ test('aplicação tolera DOM incompleto/ausente e configuração vazia sem lanç
   assert.equal(envParcial.elements.get('mobile-menu').classList.contains('hidden'), false);
 });
 
-test('criarAplicacao usa defaults sem argumentos e inicializarNoNavegador vincula globais e DOMContentLoaded', () => {
+it('criarAplicacao usa defaults sem argumentos e inicializarNoNavegador vincula globais e DOMContentLoaded', (t) => {
   // Testa criarAplicacao com objeto vazio usando globais temporários (com e sem CANTINHO_CONFIG)
   const env = createMockEnv();
   const prevDoc = globalThis.document;
   const prevStorage = globalThis.localStorage;
   const prevConfig = globalThis.CANTINHO_CONFIG;
-  globalThis.document = env.doc;
-  globalThis.localStorage = env.win.localStorage;
-
-  try {
-    const appDefault = criarAplicacao();
-    appDefault.atualizarStatusFuncionamento();
-    assert.equal(typeof appDefault.iniciar, 'function');
-
-    delete globalThis.CANTINHO_CONFIG;
-    const appSemConfig = criarAplicacao();
-    assert.equal(appSemConfig.obterSacola().length, 0);
-  } finally {
+  t.after(() => {
     if (prevDoc === undefined) delete globalThis.document;
     else globalThis.document = prevDoc;
     if (prevStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevStorage;
     globalThis.CANTINHO_CONFIG = prevConfig;
-  }
+  });
+
+  globalThis.document = env.doc;
+  globalThis.localStorage = env.win.localStorage;
+
+  const appDefault = criarAplicacao();
+  appDefault.atualizarStatusFuncionamento();
+  assert.equal(typeof appDefault.iniciar, 'function');
+
+  delete globalThis.CANTINHO_CONFIG;
+  const appSemConfig = criarAplicacao();
+  assert.equal(appSemConfig.obterSacola().length, 0);
 
   // Testa inicializarNoNavegador com timers no win e fallback para timers globais
   const envNav = createMockEnv();
@@ -852,4 +858,5 @@ test('criarAplicacao usa defaults sem argumentos e inicializarNoNavegador vincul
   assert.equal(typeof appFallbackTimers.iniciar, 'function');
 
   assert.equal(EMPRESA_PADRAO.cnpj, '70.242.643/0001-27');
+});
 });
