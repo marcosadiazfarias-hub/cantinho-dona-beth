@@ -3,7 +3,7 @@
  * Para alterar o telefone quando o chip novo chegar, edite `numeroWhatsAppAtivo` abaixo e faça o deploy.
  */
 const numeroWhatsAppAtivo = '5548988044370';
-const dataInauguracaoISO = '2026-12-12T08:00:00-03:00'; // 12 de Dezembro de 2026 às 08h
+const dataInauguracaoISO = '2026-12-19T08:00:00-03:00'; // 19 de Dezembro de 2026 às 08h
 const ENDERECO_OFICIAL = 'R. Adelina Vargas Petzold, 118 Casa 2 - Bairro Nova Palhoça, Palhoça/SC';
 
 let ultimaUrlWhatsAppGerada = '';
@@ -114,7 +114,7 @@ function enviarParaListaVip(event) {
   const linhas = [
     `Olá, Dona Beth! 👋 Sou morador(a) aqui do *Nova Palhoça*!`,
     ``,
-    `Quero entrar na *Lista VIP de Inauguração (12/12)* do *Cantinho da Dona Beth* para garantir meus *15% de desconto* + 1 pregação de botão de brinde! 🎁`,
+    `Quero entrar na *Lista VIP de Inauguração (19/12)* do *Cantinho da Dona Beth* para garantir meus *15% de desconto* + 1 pregação de botão de brinde! 🎁`,
     ``,
     `👤 *Meu nome:* ${nome}`,
     `🧵 *O que mais preciso:* ${interesse}`,
@@ -183,7 +183,7 @@ function copyAddress() {
 function compartilharComVizinho() {
   const texto = [
     `Vizinhos do Nova Palhoça! 🧵✨`,
-    `No dia *12 de Dezembro* inaugura aqui no nosso bairro o *Cantinho da Dona Beth — Costura, Lãs e Aviamentos* (barras de calça, troca de zíper, consertos de roupas e peças em tricô).`,
+    `No dia *19 de Dezembro* inaugura aqui no nosso bairro o *Cantinho da Dona Beth — Costura, Lãs e Aviamentos* (barras de calça, troca de zíper, consertos de roupas e peças em tricô).`,
     ``,
     `📍 *Endereço:* ${ENDERECO_OFICIAL} (atendimento na edícula dos fundos).`,
     ``,

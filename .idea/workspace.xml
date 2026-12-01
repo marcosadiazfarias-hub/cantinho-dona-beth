@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="8d43fd60-d2e5-474d-8a86-3eb61183aa47" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/public/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/public/index.html" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;marcosadiazfarias-hub&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/marcosadiazfarias-hub/cantinho-dona-beth.git&quot;,
+    &quot;accountId&quot;: &quot;2833c5b1-dfa8-4da9-941c-4c9f2d4ba09e&quot;
+  }
+}</component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0000000027313847" />
+      <entry key="S5" value="1.000543430063368" />
+      <entry key="S10" value="1.0326929452920395" />
+      <entry key="S30" value="1.5066227580818936" />
+      <entry key="S60" value="2.0063625879726774" />
+      <entry key="M2" value="2.418621420876174" />
+      <entry key="M5" value="2.7432449982055727" />
+      <entry key="M10" value="2.86721007709663" />
+      <entry key="M15" value="2.910462679295678" />
+      <entry key="M30" value="2.954718226858666" />
+      <entry key="H1" value="2.97722935923468" />
+      <entry key="H2" value="2.9885820547095987" />
+      <entry key="H4" value="2.9942828477157617" />
+      <entry key="D1" value="2.9990460032323716" />
+      <entry key="W1" value="2.9998636868507607" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="8.609014133410666E-169" />
+      <entry key="MS500" value="2.4377585266329374E-34" />
+      <entry key="S2" value="3.951430317994952E-9" />
+      <entry key="S5" value="4.4037305624632843E-4" />
+      <entry key="S10" value="0.023133883509916412" />
+      <entry key="S30" value="0.4067518575643293" />
+      <entry key="S60" value="0.8872595073510672" />
+      <entry key="M2" value="1.3264942295701245" />
+      <entry key="M5" value="1.6953382176500957" />
+      <entry key="M10" value="1.8410647982570696" />
+      <entry key="M15" value="1.892516074007815" />
+      <entry key="M30" value="1.94547901234723" />
+      <entry key="H1" value="1.97254179383104" />
+      <entry key="H2" value="1.9862210942308973" />
+      <entry key="H4" value="1.9930980492982988" />
+      <entry key="D1" value="1.9988479350585038" />
+      <entry key="W1" value="1.9998353766336456" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.2414840822312114" />
+      <entry key="MS500" value="0.7526233737055336" />
+      <entry key="S2" value="0.9314175723738444" />
+      <entry key="S5" value="0.9727369980048814" />
+      <entry key="S10" value="1.034158896285764" />
+      <entry key="S30" value="1.8594040364942708" />
+      <entry key="S60" value="2.8370271382215133" />
+      <entry key="M2" value="3.703315387385839" />
+      <entry key="M5" value="4.4173388657211765" />
+      <entry key="M10" value="4.696760300657686" />
+      <entry key="M15" value="4.7950924338032985" />
+      <entry key="M30" value="4.896146057842856" />
+      <entry key="H1" value="4.947717970079391" />
+      <entry key="H2" value="4.97376958472291" />
+      <entry key="H4" value="4.98686236231162" />
+      <entry key="D1" value="4.997807271621962" />
+      <entry key="W1" value="4.99968667654035" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3MiQJwBM3O1Vy6Bd738oGHTTOTt" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;JavaScript Debug.index.html.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;oficial&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/mdiaz/Projetos/cantinho-dona-beth&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a9fadf26ba24-intellij.indexing.shared.core-IU-262.12573.28" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.12573.28" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="8d43fd60-d2e5-474d-8a86-3eb61183aa47" name="Changes" comment="" />
+      <created>1795830842226</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1795830842226</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
