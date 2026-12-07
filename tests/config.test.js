@@ -41,6 +41,42 @@ describe('config: dados da empresa e catálogo', () => {
       );
     }
   });
+
+  it('cadastra os serviços da tabela com preços reduzidos em R$ 5,00', () => {
+    const precosEsperados = {
+      'srv-barra-jeans': 15,
+      'srv-barra-jeans-original': 25,
+      'srv-barra-social': 20,
+      'srv-barra-vestido': 20,
+      'srv-barra-saia': 15,
+      'srv-ajuste-cintura': 25,
+      'srv-ajuste-lateral-calca': 20,
+      'srv-ajuste-lateral-blusa': 15,
+      'srv-ajuste-vestido': 35,
+      'srv-ajuste-saia': 20,
+      'srv-ajuste-mangas': 20,
+      'srv-encurtar-manga': 25,
+      'srv-ziper': 15,
+      'srv-ziper-saia-vestido': 15,
+      'srv-pregar-botao': 0,
+      'srv-casa-botao': 3,
+      'srv-apertar-cintura-vestido': 25,
+      'srv-ajuste-alca': 10
+    };
+    const servicosDaTabela = config.servicos.filter((servico) =>
+      Object.prototype.hasOwnProperty.call(precosEsperados, servico.id)
+    );
+
+    assert.equal(servicosDaTabela.length, Object.keys(precosEsperados).length);
+    for (const servico of servicosDaTabela) {
+      assert.equal(config.precos[servico.id], precosEsperados[servico.id], servico.id);
+    }
+
+    assert.match(
+      servicosDaTabela.find((servico) => servico.id === 'srv-barra-saia').descricao,
+      /R\$ 15,00 a R\$ 25,00/
+    );
+  });
 });
 
 describe('contrato HTML <-> JS (index.html, config.js e app.js)', () => {
@@ -51,7 +87,9 @@ describe('contrato HTML <-> JS (index.html, config.js e app.js)', () => {
 
   it('index.html referencia apenas IDs de atalho do Hero existentes em config.js', () => {
     const todosIds = new Set([...config.produtos, ...config.servicos].map((i) => i.id));
-    const heroIds = [...html.matchAll(/adicionarAtalhoHero\('([^']+)'\)/g)].map((m) => m[1]);
+    const heroIds = [...html.matchAll(
+      /data-action-click="adicionarAtalhoHero"\s+data-action-args='\["([^"]+)"\]'/g
+    )].map((m) => m[1]);
 
     assert.ok(heroIds.length > 0);
     for (const id of heroIds) {
@@ -69,26 +107,24 @@ describe('contrato HTML <-> JS (index.html, config.js e app.js)', () => {
     }
   });
 
-  it('todos os handlers inline de index.html existem na API pública de criarAplicacao', () => {
+  it('todas as ações declarativas de index.html existem na API pública de criarAplicacao', () => {
     const appApi = criarAplicacao({
       config,
       doc: { getElementById: () => null, querySelector: () => null, addEventListener: () => {} },
       win: {}
     });
 
-    const attrMatches = [...html.matchAll(/\son(?:click|change|input|submit)="([^"]+)"/g)];
+    const attrMatches = [...html.matchAll(
+      /\bdata-action-(?:click|change|input|submit|error)="([^"]+)"/g
+    )];
     assert.ok(attrMatches.length > 0);
 
-    for (const [, expr] of attrMatches) {
-      const fnCalls = [...expr.matchAll(/([a-zA-Z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
-      assert.ok(fnCalls.length > 0, `Expressão sem chamada de função: ${expr}`);
-      for (const fnName of fnCalls) {
-        assert.equal(
-          typeof appApi[fnName],
-          'function',
-          `Handler inline "${fnName}" em index.html não é exposto por criarAplicacao()`
-        );
-      }
+    for (const [, actionName] of attrMatches) {
+      assert.equal(
+        typeof appApi[actionName],
+        'function',
+        `Ação "${actionName}" em index.html não é exposta por criarAplicacao()`
+      );
     }
   });
 });

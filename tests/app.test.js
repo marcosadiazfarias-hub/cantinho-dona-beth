@@ -130,8 +130,10 @@ function createMockEnv({
     'status-loja-localizacao',
     'produtos-filtros',
     'servicos-filtros',
+    'busca-servicos',
     'produtos-grid',
     'servicos-grid',
+    'floating-whatsapp-button',
     'quick-add-select',
     'header-cart-count',
     'floating-cart-pill',
@@ -520,6 +522,33 @@ it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e 
   assert.equal(env.elements.get('mobile-menu').classList.contains('hidden'), true);
 });
 
+it('oculta o WhatsApp flutuante enquanto a seção de orçamento está visível', () => {
+  const env = createMockEnv();
+  let callbackObserver;
+  let alvoObservado;
+
+  env.win.IntersectionObserver = class {
+    constructor(callback) {
+      callbackObserver = callback;
+    }
+
+    observe(target) {
+      alvoObservado = target;
+    }
+  };
+  env.app.iniciar();
+
+  const secaoOrcamento = env.elements.get('orcamento');
+  const botaoWhatsApp = env.elements.get('floating-whatsapp-button');
+  assert.equal(alvoObservado, secaoOrcamento);
+
+  callbackObserver([{ target: secaoOrcamento, isIntersecting: true }]);
+  assert.equal(botaoWhatsApp.classList.contains('hidden'), true);
+
+  callbackObserver([{ target: secaoOrcamento, isIntersecting: false }]);
+  assert.equal(botaoWhatsApp.classList.contains('hidden'), false);
+});
+
 it('status de funcionamento fora do horário exibe recados no WhatsApp', () => {
   const env = createMockEnv({ now: new Date('2026-11-29T15:00:00Z') }); // Domingo
   env.app.atualizarStatusFuncionamento();
@@ -561,7 +590,34 @@ it('filtros, busca de produtos e estado vazio funcionam corretamente', () => {
 
   env.app.filtrarBuscaProdutos('');
   env.app.selecionarFiltroServico('Barras');
-  assert.ok(env.elements.get('servicos-grid').innerHTML.includes('Barra de Calça Jeans'));
+  assert.ok(env.elements.get('servicos-grid').innerHTML.includes('Barra Simples de Calça'));
+});
+
+it('busca serviços por nome ou categoria a partir de 3 caracteres e limpa os filtros', () => {
+  const env = createMockEnv();
+  const grid = env.elements.get('servicos-grid');
+
+  env.app.filtrarBuscaServicos('ba');
+  assert.ok(grid.innerHTML.includes('Troca de Zíper de Saia / Vestido'));
+
+  env.app.filtrarBuscaServicos('barra');
+  assert.ok(grid.innerHTML.includes('Barra Simples de Calça'));
+  assert.equal(grid.innerHTML.includes('Ajuste de Cintura / Cós'), false);
+
+  env.app.filtrarBuscaServicos('zíperes');
+  assert.ok(grid.innerHTML.includes('Troca de Zíper de Saia / Vestido'));
+  assert.equal(grid.innerHTML.includes('Barra Simples de Calça'), false);
+
+  env.app.filtrarBuscaServicos('servico-inexistente');
+  assert.ok(grid.innerHTML.includes('Não existe serviço com esse nome ou categoria.'));
+
+  env.app.selecionarFiltroServico('Barras');
+  env.elements.get('busca-servicos').value = 'barra';
+  env.app.limparBuscaServicos();
+  assert.equal(env.elements.get('busca-servicos').value, '');
+  assert.ok(grid.innerHTML.includes('Barra Simples de Calça'));
+  assert.ok(grid.innerHTML.includes('Ajuste de Cintura / Cós'));
+  assert.ok(env.elements.get('servicos-filtros').innerHTML.includes('Todos'));
 });
 
 it('operações da sacola (adicionar, incrementar, decrementar, remover, limpar, totais e toasts)', () => {
@@ -583,6 +639,7 @@ it('operações da sacola (adicionar, incrementar, decrementar, remover, limpar,
   // Executa callbacks do toast (fade + remove)
   env.timeouts[0].fn();
   assert.equal(env.timeouts.length, 2);
+  assert.equal(env.createdElements[0].classList.contains('toast-fade-out'), true);
   env.timeouts[1].fn();
   assert.equal(env.createdElements[0].removed, true);
 
@@ -597,7 +654,7 @@ it('operações da sacola (adicionar, incrementar, decrementar, remover, limpar,
   // Remover item sob consulta -> apenas itens com valor base
   env.app.removerItem('prd-linhas');
   assert.equal(env.elements.get('cart-total-estimado').textContent.includes('+ consulta'), false);
-  assert.ok(env.elements.get('cart-total-estimado').textContent.includes('25,00'));
+  assert.ok(env.elements.get('cart-total-estimado').textContent.includes('15,00'));
 
   // Alterar quantidade (+1, depois -2 até remover)
   env.app.alterarQuantidade('srv-barra-jeans', 1);
@@ -759,6 +816,81 @@ it('toggleMobileMenu e fecharMobileMenu alternam classes e atributos ARIA', () =
   env.app.toggleMobileMenu();
   env.app.fecharMobileMenu();
   assert.equal(menu.classList.contains('hidden'), true);
+});
+
+it('despacha ações declarativas com argumentos, valores e eventos correspondentes', () => {
+  const env = createMockEnv();
+  env.app.iniciar();
+
+  function dispatch(type, actionName, { args, message, value, target } = {}) {
+    const attributes = { [`data-action-${type}`]: actionName };
+    if (args !== undefined) attributes['data-action-args'] = JSON.stringify(args);
+    if (message !== undefined) attributes['data-action-message'] = message;
+    const control = {
+      value,
+      getAttribute: (name) => attributes[name] ?? null,
+      hasAttribute: (name) => Object.prototype.hasOwnProperty.call(attributes, name)
+    };
+    const eventTarget = target || {
+      closest: (selector) => selector === `[data-action-${type}]` ? control : null
+    };
+    let prevented = false;
+    const event = {
+      type,
+      target: eventTarget,
+      preventDefault() {
+        prevented = true;
+      }
+    };
+
+    env.docListeners[type][0](event);
+    return { event, wasPrevented: () => prevented };
+  }
+
+  dispatch('click', 'adicionarAtalhoHero', { args: ['prd-linhas'] });
+  assert.equal(env.app.obterQuantidadeNaSacola('prd-linhas'), 1);
+
+  dispatch('click', 'abrirWhatsAppDireto', { message: 'Mensagem do atalho' });
+  assert.ok(decodeURIComponent(env.openedUrls.at(-1).url).includes('Mensagem do atalho'));
+
+  dispatch('input', 'filtrarBuscaProdutos', { value: 'zíper' });
+  assert.ok(env.elements.get('produtos-grid').innerHTML.includes('Zíperes'));
+
+  const submit = dispatch('submit', 'enviarPedidoWhatsApp');
+  assert.equal(submit.wasPrevented(), true);
+  assert.equal(env.elements.get('cliente-nome').focused, true);
+
+  const image = createMockElement('logo', { nextElementSibling: createMockElement('fallback') });
+  const imageTarget = {
+    closest: (selector) => selector === '[data-action-error]' ? imageTarget : null,
+    classList: image.classList,
+    nextElementSibling: image.nextElementSibling,
+    getAttribute: (name) => name === 'data-action-error' ? 'mostrarLogoReserva' : null,
+    hasAttribute: (name) => name === 'data-action-error'
+  };
+  imageTarget.classList.add('hidden');
+  env.docListeners.error[0]({ type: 'error', target: imageTarget });
+  assert.equal(imageTarget.classList.contains('hidden'), true);
+  assert.equal(imageTarget.nextElementSibling.classList.contains('hidden'), false);
+
+  env.app.mostrarLogoReserva({ target: { classList: imageTarget.classList } });
+  assert.equal(imageTarget.classList.contains('hidden'), true);
+  env.app.fecharMobileMenuEAbrirPolitica();
+  assert.equal(env.elements.get('policy-modal').classList.contains('hidden'), false);
+
+  dispatch('input', 'atualizarPreviaMensagem');
+  env.docListeners.click[0]({ type: 'click', target: null });
+  env.docListeners.click[0]({ type: 'click', target: {} });
+  env.docListeners.click[0]({ type: 'click', target: { closest: () => null } });
+  env.docListeners.click[0]({
+    type: 'click',
+    target: {
+      closest: () => ({
+        getAttribute: () => 'acaoInexistente',
+        hasAttribute: () => false
+      })
+    }
+  });
 });
 
 it('aplicação tolera DOM incompleto/ausente e configuração vazia sem lançar erros', async () => {

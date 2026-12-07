@@ -19,6 +19,15 @@ const CONTENT_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+};
+
 function getContentType(filePath) {
   return CONTENT_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
 }
@@ -41,15 +50,34 @@ function resolvePublicFile(requestUrl, rootDir = PUBLIC_DIR) {
     return { error: 403, message: 'Acesso negado' };
   }
 
+  const segments = relativePath.split(/[\\/]+/).filter(Boolean);
+  if (segments.some((segment) => segment.startsWith('.'))) {
+    return { error: 403, message: 'Acesso negado' };
+  }
+
   return { filePath, requestPath };
 }
 
 function createRequestHandler({ rootDir = PUBLIC_DIR, fsModule = fs } = {}) {
   return (request, response) => {
+    const method = (request.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+      response.writeHead(405, {
+        ...SECURITY_HEADERS,
+        Allow: 'GET, HEAD',
+        'Content-Type': 'text/plain; charset=utf-8'
+      });
+      response.end('Método não permitido');
+      return;
+    }
+
     const resolved = resolvePublicFile(request.url, rootDir);
 
     if (resolved.error) {
-      response.writeHead(resolved.error, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.writeHead(resolved.error, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'text/plain; charset=utf-8'
+      });
       response.end(resolved.message);
       return;
     }
@@ -62,7 +90,7 @@ function createRequestHandler({ rootDir = PUBLIC_DIR, fsModule = fs } = {}) {
       if (!statError && stats.isDirectory()) {
         if (!requestPath.endsWith('/')) {
           response.setHeader('Location', `${requestPath}/`);
-          response.writeHead(302);
+          response.writeHead(302, SECURITY_HEADERS);
           response.end();
           return;
         }
@@ -71,15 +99,19 @@ function createRequestHandler({ rootDir = PUBLIC_DIR, fsModule = fs } = {}) {
 
       fsModule.readFile(targetPath, (readError, content) => {
         if (readError) {
-          response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          response.writeHead(404, {
+            ...SECURITY_HEADERS,
+            'Content-Type': 'text/plain; charset=utf-8'
+          });
           response.end('Página não encontrada');
           return;
         }
 
         response.writeHead(200, {
+          ...SECURITY_HEADERS,
           'Content-Type': getContentType(targetPath)
         });
-        response.end(content);
+        response.end(method === 'HEAD' ? '' : content);
       });
     });
   };
@@ -109,6 +141,7 @@ module.exports = {
   DEFAULT_PORT,
   PUBLIC_DIR,
   CONTENT_TYPES,
+  SECURITY_HEADERS,
   getContentType,
   resolvePublicFile,
   createRequestHandler,

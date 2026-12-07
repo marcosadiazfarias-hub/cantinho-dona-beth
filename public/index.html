@@ -8,26 +8,7 @@
   <meta property="og:title" content="Cantinho da Dona Beth — Aviamentos, Lãs e Reparos de Costura" />
   <meta property="og:description" content="Loja de aviamentos e armarinho no Nova Palhoça, com reparos de roupas e confecção artesanal de peças em lã. Monte seu pedido ou orçamento pelo WhatsApp." />
   <meta property="og:type" content="website" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            creme: '#FDFBF7',
-            bege: '#F4E8D8',
-            marrom: '#4A2E1B',
-            marromClaro: '#6E472B',
-            carmim: '#9E2A2B',
-            carmimHover: '#7D2021',
-            dourado: '#C89B57',
-            whats: '#25D366',
-            whatsEscuro: '#1DA851'
-          }
-        }
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="./tailwind.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased selection:bg-carmim selection:text-white">
@@ -82,8 +63,8 @@
     <div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <a href="#inicio" class="flex items-center gap-3 group min-w-0 lg:shrink-0">
         <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-sm shrink-0 overflow-hidden bg-bege border-2 border-dourado/50 flex items-center justify-center transition group-hover:scale-105">
-          <img src="./assets/logo-beth.jpg" alt="Logo Cantinho da Dona Beth" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-          <svg style="display:none" class="w-full h-full"><use href="#dona-beth-emblem"></use></svg>
+          <img src="./assets/logo-beth.jpg" alt="Logo Cantinho da Dona Beth" class="w-full h-full object-cover" data-action-error="mostrarLogoReserva" />
+          <svg class="hidden w-full h-full"><use href="#dona-beth-emblem"></use></svg>
         </div>
         <div class="min-w-0">
           <p class="font-brand text-lg sm:text-2xl font-bold text-marrom leading-tight truncate lg:whitespace-nowrap">
@@ -121,7 +102,7 @@
         <button
           id="btn-mobile-menu"
           type="button"
-          onclick="toggleMobileMenu()"
+          data-action-click="toggleMobileMenu"
           aria-label="Abrir menu de navegação"
           aria-expanded="false"
           aria-controls="mobile-menu"
@@ -140,14 +121,14 @@
     <!-- Menu Mobile -->
     <nav id="mobile-menu" aria-label="Navegação mobile" class="hidden lg:hidden border-t border-dourado/30 bg-creme px-4 py-3 shadow-md">
       <div class="flex flex-col gap-1.5 text-sm font-semibold text-marrom">
-        <a href="#inicio" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🏡 Início</a>
-        <a href="#produtos" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🧵 Aviamentos & Peças em Lã</a>
-        <a href="#servicos" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🪡 Reparos e Ajustes de Costura</a>
-        <a href="#orcamento" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">📝 Pedido & Orçamento no WhatsApp</a>
-        <a href="#sobre" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🧶 Sobre & Como Funciona</a>
-        <a href="#localizacao" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">📍 Localização & Horários</a>
-        <a href="#contato" onclick="fecharMobileMenu()" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">💬 Contato</a>
-        <button type="button" onclick="fecharMobileMenu(); abrirModalPolitica()" class="text-left px-3 py-2.5 rounded-xl hover:bg-bege transition cursor-pointer">
+        <a href="#inicio" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🏡 Início</a>
+        <a href="#produtos" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🧵 Aviamentos & Peças em Lã</a>
+        <a href="#servicos" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🪡 Reparos e Ajustes de Costura</a>
+        <a href="#orcamento" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">📝 Pedido & Orçamento no WhatsApp</a>
+        <a href="#sobre" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">🧶 Sobre & Como Funciona</a>
+        <a href="#localizacao" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">📍 Localização & Horários</a>
+        <a href="#contato" data-action-click="fecharMobileMenu" class="px-3 py-2.5 rounded-xl hover:bg-bege transition">💬 Contato</a>
+        <button type="button" data-action-click="fecharMobileMenuEAbrirPolitica" class="text-left px-3 py-2.5 rounded-xl hover:bg-bege transition cursor-pointer">
           📜 Política de Trocas e Devoluções
         </button>
       </div>
@@ -221,8 +202,8 @@
           <div class="bg-white rounded-3xl shadow-xl border-2 border-marrom/10 p-6 sm:p-7 stitch-card space-y-5">
             <div class="flex items-center gap-4">
               <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 shadow-md bg-bege border-2 border-dourado/60 overflow-hidden flex items-center justify-center">
-                <img src="./assets/logo-beth.jpg" alt="Dona Elizabeth — Cantinho da Dona Beth" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-                <svg style="display:none" class="w-full h-full"><use href="#dona-beth-emblem"></use></svg>
+                <img src="./assets/logo-beth.jpg" alt="Dona Elizabeth — Cantinho da Dona Beth" class="w-full h-full object-cover" data-action-error="mostrarLogoReserva" />
+                <svg class="hidden w-full h-full"><use href="#dona-beth-emblem"></use></svg>
               </div>
               <div>
                 <span id="status-loja-hero" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-whats/15 text-whatsEscuro mb-1">
@@ -242,19 +223,19 @@
                 ⚡ Comece seu pedido em 1 clique
               </p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" onclick="adicionarAtalhoHero('prd-linhas')" class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
+                <button type="button" data-action-click="adicionarAtalhoHero" data-action-args='["prd-linhas"]' class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
                   <span class="block text-xs font-bold text-marrom group-hover:text-carmim">🧵 Linhas e Pesponto</span>
                   <span class="block text-[11px] text-marromClaro">+ Adicionar ao pedido</span>
                 </button>
-                <button type="button" onclick="adicionarAtalhoHero('prd-ziperes-botoes')" class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
+                <button type="button" data-action-click="adicionarAtalhoHero" data-action-args='["prd-ziperes-botoes"]' class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
                   <span class="block text-xs font-bold text-marrom group-hover:text-carmim">🧷 Zíperes e Botões</span>
                   <span class="block text-[11px] text-marromClaro">+ Adicionar ao pedido</span>
                 </button>
-                <button type="button" onclick="adicionarAtalhoHero('prd-novelos-la')" class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
+                <button type="button" data-action-click="adicionarAtalhoHero" data-action-args='["prd-novelos-la"]' class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
                   <span class="block text-xs font-bold text-marrom group-hover:text-carmim">🧶 Novelos & Peças em Lã</span>
                   <span class="block text-[11px] text-marromClaro">+ Pedir / encomendar</span>
                 </button>
-                <button type="button" onclick="adicionarAtalhoHero('srv-barra-jeans')" class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
+                <button type="button" data-action-click="adicionarAtalhoHero" data-action-args='["srv-barra-jeans"]' class="text-left bg-white hover:bg-creme border border-dourado/40 rounded-xl px-3 py-2.5 transition cursor-pointer group">
                   <span class="block text-xs font-bold text-marrom group-hover:text-carmim">👖 Reparos e Barras</span>
                   <span class="block text-[11px] text-marromClaro">+ Orçar conserto</span>
                 </button>
@@ -294,7 +275,7 @@
               <input
                 type="search"
                 id="busca-produtos"
-                oninput="filtrarBuscaProdutos(this.value)"
+                data-action-input="filtrarBuscaProdutos"
                 placeholder="Buscar linha, zíper, elástico, lã..."
                 class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-marrom/20 bg-white text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
               />
@@ -325,7 +306,7 @@
           </div>
           <button
             type="button"
-            onclick="iniciarEncomendaPersonalizada()"
+            data-action-click="iniciarEncomendaPersonalizada"
             class="shrink-0 bg-marrom hover:bg-marromClaro text-creme font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer"
           >
             Encomendar Peça em Lã →
@@ -349,8 +330,32 @@
           </p>
         </div>
         <div class="text-xs text-marromClaro bg-white border border-dourado/40 rounded-xl px-3.5 py-2.5 max-w-xs">
-          💡 <strong>Valores de referência:</strong> o orçamento final dos reparos é confirmado após avaliar o tecido e o modelo da peça.
+          💡 <strong>Valores de referência:</strong> os valores podem variar conforme o serviço, o tecido e o modelo da peça. O orçamento final é confirmado após avaliação.
         </div>
+      </div>
+
+      <div class="mb-5 max-w-xl">
+        <label for="busca-servicos" class="sr-only">Buscar atividade complementar por nome ou categoria</label>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-marromClaro text-sm" aria-hidden="true">🔍</span>
+            <input
+              type="text"
+              id="busca-servicos"
+              data-action-input="filtrarBuscaServicos"
+              aria-describedby="busca-servicos-ajuda"
+              aria-controls="servicos-grid"
+              placeholder="Buscar atividade ou categoria..."
+              class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-marrom/20 bg-white text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
+            />
+          </div>
+          <button
+            type="button"
+            data-action-click="limparBuscaServicos"
+            class="shrink-0 px-4 py-2.5 rounded-xl border border-dourado/50 bg-white text-marrom text-sm font-bold hover:bg-bege transition cursor-pointer"
+          >Limpar</button>
+        </div>
+        <p id="busca-servicos-ajuda" class="text-xs text-marromClaro mt-1.5">Digite ao menos 3 caracteres para filtrar.</p>
       </div>
 
       <!-- Filtros de Serviços -->
@@ -391,21 +396,21 @@
             <div class="flex flex-col sm:flex-row gap-2">
               <select
                 id="quick-add-select"
-                class="flex-1 px-3.5 py-2.5 rounded-xl border border-marrom/20 bg-white text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
+                class="min-w-0 w-full sm:flex-1 px-3.5 py-2.5 rounded-xl border border-marrom/20 bg-white text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
               >
                 <!-- Populado por app.js -->
               </select>
               <button
                 type="button"
-                onclick="adicionarDoSeletorRapido()"
-                class="bg-marrom hover:bg-marromClaro text-creme font-bold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0"
+                data-action-click="adicionarDoSeletorRapido"
+                class="w-full sm:w-auto bg-marrom hover:bg-marromClaro text-creme font-bold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0 whitespace-nowrap"
               >
                 + Incluir na Lista
               </button>
             </div>
           </div>
 
-          <form id="orcamento-form" onsubmit="enviarPedidoWhatsApp(event)" class="space-y-5">
+          <form id="orcamento-form" data-action-submit="enviarPedidoWhatsApp" class="space-y-5">
             <!-- Tipo de Solicitação -->
             <div>
               <span class="block text-xs font-bold text-marrom mb-2">
@@ -413,25 +418,25 @@
               </span>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <label class="cursor-pointer">
-                  <input type="radio" name="tipo-pedido" value="Pedido de Aviamentos / Armarinho" class="peer sr-only" checked onchange="atualizarPreviaMensagem()" />
+                  <input type="radio" name="tipo-pedido" value="Pedido de Aviamentos / Armarinho" class="peer sr-only" checked data-action-change="atualizarPreviaMensagem" />
                   <div class="text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-marrom/20 bg-creme text-marrom peer-checked:bg-carmim peer-checked:text-white peer-checked:border-carmim transition">
                     🧵 Aviamentos
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="tipo-pedido" value="Confecção / Encomenda em Lã" class="peer sr-only" onchange="atualizarPreviaMensagem()" />
+                  <input type="radio" name="tipo-pedido" value="Confecção / Encomenda em Lã" class="peer sr-only" data-action-change="atualizarPreviaMensagem" />
                   <div class="text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-marrom/20 bg-creme text-marrom peer-checked:bg-carmim peer-checked:text-white peer-checked:border-carmim transition">
                     🧣 Peças em Lã
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="tipo-pedido" value="Orçamento de Reparos / Costura" class="peer sr-only" onchange="atualizarPreviaMensagem()" />
+                  <input type="radio" name="tipo-pedido" value="Orçamento de Reparos / Costura" class="peer sr-only" data-action-change="atualizarPreviaMensagem" />
                   <div class="text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-marrom/20 bg-creme text-marrom peer-checked:bg-carmim peer-checked:text-white peer-checked:border-carmim transition">
                     🪡 Reparos
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="tipo-pedido" value="Pedido Misto (Aviamentos e Serviços)" class="peer sr-only" onchange="atualizarPreviaMensagem()" />
+                  <input type="radio" name="tipo-pedido" value="Pedido Misto (Aviamentos e Serviços)" class="peer sr-only" data-action-change="atualizarPreviaMensagem" />
                   <div class="text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-marrom/20 bg-creme text-marrom peer-checked:bg-carmim peer-checked:text-white peer-checked:border-carmim transition">
                     🧺 Misto
                   </div>
@@ -450,7 +455,7 @@
                   id="cliente-nome"
                   required
                   maxlength="70"
-                  oninput="atualizarPreviaMensagem()"
+                  data-action-input="atualizarPreviaMensagem"
                   placeholder="Ex: Ana Paula Silva"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
                 />
@@ -464,7 +469,7 @@
                   type="text"
                   id="cliente-bairro"
                   maxlength="60"
-                  oninput="atualizarPreviaMensagem()"
+                  data-action-input="atualizarPreviaMensagem"
                   placeholder="Ex: Nova Palhoça"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
                 />
@@ -479,7 +484,7 @@
                 </label>
                 <select
                   id="pedido-atendimento"
-                  onchange="atualizarPreviaMensagem()"
+                  data-action-change="atualizarPreviaMensagem"
                   class="w-full px-3 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
                 >
                   <option value="Retirar / comprar na Edícula (Casa 2)">Retirar / comprar na Edícula</option>
@@ -494,7 +499,7 @@
                 </label>
                 <select
                   id="pedido-prazo"
-                  onchange="atualizarPreviaMensagem()"
+                  data-action-change="atualizarPreviaMensagem"
                   class="w-full px-3 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
                 >
                   <option value="Normal (combinar retirada/prazo)">Normal (combinar prazo)</option>
@@ -509,7 +514,7 @@
                 </label>
                 <select
                   id="pedido-pagamento"
-                  onchange="atualizarPreviaMensagem()"
+                  data-action-change="atualizarPreviaMensagem"
                   class="w-full px-3 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-carmim"
                 >
                   <option value="Pix">Pix</option>
@@ -529,7 +534,7 @@
                 id="pedido-observacoes"
                 rows="3"
                 maxlength="400"
-                oninput="atualizarPreviaMensagem()"
+                data-action-input="atualizarPreviaMensagem"
                 placeholder="Ex: Preciso de 2 linhas pretas, 1 zíper 18cm azul marinho e 1m de elástico 2cm — ou gostaria de encomendar uma touca de lã bege / fazer barra em 1 calça..."
                 class="w-full px-3.5 py-2.5 rounded-xl border border-marrom/20 bg-creme text-marrom text-sm focus:outline-none focus:ring-2 focus:ring-carmim resize-y"
               ></textarea>
@@ -558,7 +563,7 @@
               </button>
               <button
                 type="button"
-                onclick="copiarResumoPedido()"
+                data-action-click="copiarResumoPedido"
                 class="bg-bege hover:bg-dourado/30 text-marrom font-bold text-xs sm:text-sm py-3.5 px-4 rounded-xl transition cursor-pointer shrink-0"
               >
                 📋 Copiar Resumo
@@ -585,7 +590,7 @@
               <button
                 id="btn-limpar-sacola"
                 type="button"
-                onclick="limparSacola()"
+                data-action-click="limparSacola"
                 class="hidden text-[11px] font-bold text-carmim hover:underline cursor-pointer"
               >
                 Limpar tudo
@@ -616,7 +621,7 @@
             <div class="mt-4 pt-3 border-t border-bege relative z-10">
               <button
                 type="button"
-                onclick="dispararEnvioPeloFormulario()"
+                data-action-click="dispararEnvioPeloFormulario"
                 class="w-full bg-marrom hover:bg-marromClaro text-creme font-bold text-sm py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>📲 Finalizar e Enviar no WhatsApp</span>
@@ -777,7 +782,7 @@
             <button
               id="btn-copy-address"
               type="button"
-              onclick="copyAddress()"
+              data-action-click="copyAddress"
               class="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold bg-bege hover:bg-dourado/30 text-marrom px-4 py-2.5 rounded-xl transition cursor-pointer"
             >
               📋 Copiar Endereço
@@ -815,7 +820,8 @@
             <div class="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
-                onclick="abrirWhatsAppDireto('Olá, Dona Beth! Gostaria de consultar a disponibilidade de aviamentos no Cantinho da Dona Beth.')"
+                data-action-click="abrirWhatsAppDireto"
+                data-action-message="Olá, Dona Beth! Gostaria de consultar a disponibilidade de aviamentos no Cantinho da Dona Beth."
                 class="bg-whats hover:bg-whatsEscuro text-white font-bold text-sm px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
               >
                 <svg class="w-5 h-5 fill-current"><use href="#icon-whatsapp"></use></svg>
@@ -824,14 +830,20 @@
               <button
                 id="btn-copy-phone"
                 type="button"
-                onclick="copiarTelefone()"
+                data-action-click="copiarTelefone"
                 class="bg-creme/10 hover:bg-creme/20 text-creme border border-bege/30 font-bold text-sm px-4 py-3 rounded-xl transition cursor-pointer"
               >
                 📞 <span id="contact-phone-display">+55 (48) 98804-4370</span>
               </button>
+              <a
+                href="mailto:cantinhodadonabeth@gmail.com"
+                class="bg-creme/10 hover:bg-creme/20 text-creme border border-bege/30 font-bold text-sm px-4 py-3 rounded-xl transition inline-flex items-center gap-2"
+              >
+                ✉️ Enviar e-mail
+              </a>
               <button
                 type="button"
-                onclick="abrirModalPolitica()"
+                data-action-click="abrirModalPolitica"
                 class="bg-bege/15 hover:bg-bege/25 text-bege border border-dourado/50 font-bold text-sm px-4 py-3 rounded-xl transition flex items-center gap-2 cursor-pointer"
               >
                 <span>📜 Trocas e Devoluções</span>
@@ -843,7 +855,8 @@
             <p class="text-xs font-bold uppercase tracking-wider text-dourado">Atalhos Rápidos no WhatsApp</p>
             <button
               type="button"
-              onclick="abrirWhatsAppDireto('Olá, Dona Beth! Gostaria de verificar se você tem um item de aviamento/armarinho disponível hoje.')"
+              data-action-click="abrirWhatsAppDireto"
+              data-action-message="Olá, Dona Beth! Gostaria de verificar se você tem um item de aviamento/armarinho disponível hoje."
               class="w-full text-left bg-creme/10 hover:bg-creme/20 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-creme transition flex items-center justify-between cursor-pointer"
             >
               <span>🧵 Consultar aviamentos e cores disponíveis</span>
@@ -851,7 +864,8 @@
             </button>
             <button
               type="button"
-              onclick="abrirWhatsAppDireto('Olá, Dona Beth! Gostaria de consultar cores e prazos para confecção de uma peça em lã/tricô.')"
+              data-action-click="abrirWhatsAppDireto"
+              data-action-message="Olá, Dona Beth! Gostaria de consultar cores e prazos para confecção de uma peça em lã/tricô."
               class="w-full text-left bg-creme/10 hover:bg-creme/20 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-creme transition flex items-center justify-between cursor-pointer"
             >
               <span>🧶 Encomendar confecção em lã / tricô</span>
@@ -859,7 +873,8 @@
             </button>
             <button
               type="button"
-              onclick="abrirWhatsAppDireto('Olá, Dona Beth! Quero enviar a foto de uma roupa para orçamento de reparo/ajuste.')"
+              data-action-click="abrirWhatsAppDireto"
+              data-action-message="Olá, Dona Beth! Quero enviar a foto de uma roupa para orçamento de reparo/ajuste."
               class="w-full text-left bg-creme/10 hover:bg-creme/20 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-creme transition flex items-center justify-between cursor-pointer"
             >
               <span>📸 Enviar foto de roupa para reparo</span>
@@ -867,7 +882,7 @@
             </button>
             <button
               type="button"
-              onclick="compartilharComVizinho()"
+              data-action-click="compartilharComVizinho"
               class="w-full text-left bg-dourado/25 hover:bg-dourado/35 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-bege transition flex items-center justify-between cursor-pointer"
             >
               <span>📲 Indicar o Cantinho para um vizinho</span>
@@ -893,18 +908,18 @@
         <pre id="modal-order-summary" class="text-[11px] text-marrom whitespace-pre-wrap font-sans"></pre>
       </div>
       <div class="flex flex-col gap-2 pt-1">
-        <button type="button" onclick="reabrirWhatsAppModal()" class="w-full bg-whats hover:bg-whatsEscuro text-white font-bold py-3 rounded-xl text-sm transition cursor-pointer">
+        <button type="button" data-action-click="reabrirWhatsAppModal" class="w-full bg-whats hover:bg-whatsEscuro text-white font-bold py-3 rounded-xl text-sm transition cursor-pointer">
           Abrir Conversa no WhatsApp da Dona Beth
         </button>
-        <button type="button" onclick="copiarResumoPedido(true)" class="w-full bg-bege hover:bg-dourado/30 text-marrom font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+        <button type="button" data-action-click="copiarResumoPedido" data-action-args="[true]" class="w-full bg-bege hover:bg-dourado/30 text-marrom font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
           📋 Copiar Resumo do Pedido
         </button>
         <div class="flex items-center justify-center gap-4 pt-1">
-          <button type="button" onclick="fecharModalPedido(true)" class="text-xs font-semibold text-carmim hover:underline py-1 cursor-pointer">
+          <button type="button" data-action-click="fecharModalPedido" data-action-args="[true]" class="text-xs font-semibold text-carmim hover:underline py-1 cursor-pointer">
             Limpar sacola e fechar
           </button>
           <span class="text-marromClaro/40">|</span>
-          <button type="button" onclick="fecharModalPedido(false)" class="text-xs text-marromClaro hover:underline py-1 cursor-pointer">
+          <button type="button" data-action-click="fecharModalPedido" data-action-args="[false]" class="text-xs text-marromClaro hover:underline py-1 cursor-pointer">
             Voltar mantendo sacola
           </button>
         </div>
@@ -930,7 +945,7 @@
         </div>
         <button
           type="button"
-          onclick="fecharModalPolitica()"
+          data-action-click="fecharModalPolitica"
           aria-label="Fechar Política de Trocas e Devoluções"
           class="w-9 h-9 rounded-full bg-creme/15 hover:bg-creme/25 text-creme font-bold text-base flex items-center justify-center transition cursor-pointer shrink-0"
         >
@@ -1043,7 +1058,8 @@
       <div class="bg-bege/75 border-t border-dourado/40 px-5 sm:px-7 py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
         <button
           type="button"
-          onclick="abrirWhatsAppDireto('Olá, Dona Beth! Li a Política de Trocas e Devoluções no site e gostaria de falar sobre uma troca, devolução ou ajuste.')"
+          data-action-click="abrirWhatsAppDireto"
+          data-action-message="Olá, Dona Beth! Li a Política de Trocas e Devoluções no site e gostaria de falar sobre uma troca, devolução ou ajuste."
           class="bg-whats hover:bg-whatsEscuro text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <svg class="w-4 h-4 fill-current shrink-0"><use href="#icon-whatsapp"></use></svg>
@@ -1051,7 +1067,7 @@
         </button>
         <button
           type="button"
-          onclick="fecharModalPolitica()"
+          data-action-click="fecharModalPolitica"
           class="bg-marrom hover:bg-marromClaro text-creme font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl transition cursor-pointer"
         >
           Fechar leitura
@@ -1079,7 +1095,7 @@
           <a href="#sobre" class="hover:text-creme underline-offset-2 hover:underline">Sobre</a>
           <a href="#localizacao" class="hover:text-creme underline-offset-2 hover:underline">Localização</a>
           <a href="#contato" class="hover:text-creme underline-offset-2 hover:underline">Contato</a>
-          <button type="button" onclick="abrirModalPolitica()" class="hover:text-creme underline-offset-2 hover:underline cursor-pointer">
+          <button type="button" data-action-click="abrirModalPolitica" class="hover:text-creme underline-offset-2 hover:underline cursor-pointer">
             Política de Trocas e Devoluções
           </button>
         </div>
@@ -1119,7 +1135,8 @@
 
     <button
       type="button"
-      onclick="abrirWhatsAppDireto()"
+      id="floating-whatsapp-button"
+      data-action-click="abrirWhatsAppDireto"
       aria-label="Chamar no WhatsApp"
       class="bg-whats hover:bg-whatsEscuro text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-xl flex items-center gap-2 transition hover:scale-105 cursor-pointer"
     >

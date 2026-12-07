@@ -226,14 +226,16 @@
       <div class="flex items-center justify-between gap-2 bg-bege/80 border border-carmim/30 rounded-xl p-1">
         <button
           type="button"
-          onclick="alterarQuantidade('${escaparHtml(item.id)}', -1)"
+          data-action-click="alterarQuantidade"
+          data-action-args="${escaparHtml(JSON.stringify([item.id, -1]))}"
           aria-label="Diminuir quantidade de ${escaparHtml(item.nome)}"
           class="w-8 h-8 rounded-lg bg-white hover:bg-creme text-marrom font-bold text-base flex items-center justify-center shadow-sm transition cursor-pointer"
         >−</button>
         <span class="text-xs font-extrabold text-carmim">${quantidade} na sacola</span>
         <button
           type="button"
-          onclick="alterarQuantidade('${escaparHtml(item.id)}', 1)"
+          data-action-click="alterarQuantidade"
+          data-action-args="${escaparHtml(JSON.stringify([item.id, 1]))}"
           aria-label="Aumentar quantidade de ${escaparHtml(item.nome)}"
           class="w-8 h-8 rounded-lg bg-carmim hover:bg-carmimHover text-white font-bold text-base flex items-center justify-center shadow-sm transition cursor-pointer"
         >+</button>
@@ -242,7 +244,8 @@
       : `
       <button
         type="button"
-        onclick="adicionarItem('${escaparHtml(item.id)}')"
+        data-action-click="adicionarItem"
+        data-action-args="${escaparHtml(JSON.stringify([item.id]))}"
         class="w-full py-2.5 px-3 rounded-xl bg-bege hover:bg-carmim hover:text-white text-marrom font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
       >
         <span>+</span>
@@ -301,20 +304,23 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onclick="alterarQuantidade('${escaparHtml(item.id)}', -1)"
+            data-action-click="alterarQuantidade"
+            data-action-args="${escaparHtml(JSON.stringify([item.id, -1]))}"
             aria-label="Diminuir quantidade"
             class="w-7 h-7 rounded-lg bg-white border border-bege hover:bg-bege text-marrom font-bold text-xs flex items-center justify-center cursor-pointer"
           >−</button>
           <span class="w-5 text-center text-xs font-extrabold text-marrom">${item.quantidade}</span>
           <button
             type="button"
-            onclick="alterarQuantidade('${escaparHtml(item.id)}', 1)"
+            data-action-click="alterarQuantidade"
+            data-action-args="${escaparHtml(JSON.stringify([item.id, 1]))}"
             aria-label="Aumentar quantidade"
             class="w-7 h-7 rounded-lg bg-white border border-bege hover:bg-bege text-marrom font-bold text-xs flex items-center justify-center cursor-pointer"
           >+</button>
           <button
             type="button"
-            onclick="removerItem('${escaparHtml(item.id)}')"
+            data-action-click="removerItem"
+            data-action-args="${escaparHtml(JSON.stringify([item.id]))}"
             aria-label="Remover item"
             class="w-7 h-7 rounded-lg text-marromClaro hover:text-carmim hover:bg-carmim/10 text-xs flex items-center justify-center cursor-pointer"
             title="Remover"
@@ -349,8 +355,10 @@
     let filtroProdutoAtivo = 'Todos';
     let filtroServicoAtivo = 'Todos';
     let termoBuscaProduto = '';
+    let termoBuscaServico = '';
     let ultimaUrlWhatsAppGerada = '';
     let ultimoResumoGerado = '';
+    let observadorOrcamento = null;
 
     function buscarItemPorId(id) {
       return todosItens.find((item) => item.id === id) || null;
@@ -396,8 +404,7 @@
       container.appendChild(toast);
 
       scheduleTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
+        toast.classList.add('toast-fade-out');
         scheduleTimeout(() => toast.remove(), 260);
       }, 2400);
     }
@@ -466,7 +473,8 @@
               type="button"
               role="tab"
               aria-selected="${selecionado}"
-              onclick="${handlerName}('${escaparHtml(cat)}')"
+              data-action-click="${handlerName}"
+              data-action-args="${escaparHtml(JSON.stringify([cat]))}"
               class="shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
                 selecionado
                   ? `${classeAtivo} shadow-sm`
@@ -536,11 +544,27 @@
       const grid = doc.getElementById('servicos-grid');
       if (!grid) return;
 
+      const buscaNormalizada = normalizarBusca(termoBuscaServico);
+      const buscaAtiva = buscaNormalizada.length >= 3;
       const filtrados = filtroServicoAtivo === 'Todos'
         ? catalogoServicos
         : catalogoServicos.filter((item) => item.categoria === filtroServicoAtivo);
+      const resultados = buscaAtiva
+        ? filtrados.filter((item) =>
+          normalizarBusca(`${item.nome} ${item.categoria}`).includes(buscaNormalizada)
+        )
+        : filtrados;
 
-      grid.innerHTML = filtrados
+      if (resultados.length === 0 && buscaAtiva) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center">
+            <p class="text-sm font-bold text-marrom">Não existe serviço com esse nome ou categoria.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = resultados
         .map((item) => criarCardCatalogoHtml(item, obterQuantidadeNaSacola(item.id)))
         .join('');
     }
@@ -590,6 +614,21 @@
     function filtrarBuscaProdutos(valor) {
       termoBuscaProduto = valor || '';
       renderizarProdutos();
+    }
+
+    function filtrarBuscaServicos(valor) {
+      termoBuscaServico = valor || '';
+      if (!normalizarBusca(termoBuscaServico)) {
+        filtroServicoAtivo = 'Todos';
+        renderizarFiltrosServicos();
+      }
+      renderizarServicos();
+    }
+
+    function limparBuscaServicos() {
+      const input = doc.getElementById('busca-servicos');
+      if (input) input.value = '';
+      filtrarBuscaServicos('');
     }
 
     function sincronizarTipoPedidoComSacola() {
@@ -858,8 +897,7 @@
       return new Promise((resolve, reject) => {
         const textarea = doc.createElement('textarea');
         textarea.value = texto;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
+        textarea.className = 'copy-buffer';
         doc.body.appendChild(textarea);
         textarea.select();
         const copiado = doc.execCommand('copy');
@@ -950,16 +988,78 @@
       definirEstadoMenuMobile(false);
     }
 
+    function fecharMobileMenuEAbrirPolitica() {
+      fecharMobileMenu();
+      abrirModalPolitica();
+    }
+
+    function mostrarLogoReserva(event) {
+      const image = event.target;
+      image.classList.add('hidden');
+      if (image.nextElementSibling) image.nextElementSibling.classList.remove('hidden');
+    }
+
+    function executarAcaoDeclarativa(tipoEvento, event) {
+      const target = event.target;
+      if (!target || typeof target.closest !== 'function') return;
+
+      const control = target.closest(`[data-action-${tipoEvento}]`);
+      if (!control) return;
+
+      const actionName = control.getAttribute(`data-action-${tipoEvento}`);
+      const action = api[actionName];
+      if (typeof action !== 'function') return;
+
+      const encodedArgs = control.getAttribute('data-action-args');
+      const args = encodedArgs === null ? [] : JSON.parse(encodedArgs);
+      if (control.hasAttribute('data-action-message')) {
+        args.unshift(control.getAttribute('data-action-message'));
+      } else if (tipoEvento === 'submit' || tipoEvento === 'error') {
+        args.unshift(event);
+      } else if (
+        tipoEvento === 'input' &&
+        (actionName === 'filtrarBuscaProdutos' || actionName === 'filtrarBuscaServicos')
+      ) {
+        args.unshift(control.value);
+      }
+
+      action(...args);
+    }
+
+    function observarVisibilidadeOrcamento() {
+      const botaoWhatsApp = doc.getElementById('floating-whatsapp-button');
+      const secaoOrcamento = doc.getElementById('orcamento');
+      const IntersectionObserverCtor = win.IntersectionObserver;
+
+      if (!botaoWhatsApp || !secaoOrcamento || typeof IntersectionObserverCtor !== 'function' || observadorOrcamento) {
+        return;
+      }
+
+      observadorOrcamento = new IntersectionObserverCtor((entries) => {
+        const orcamentoVisivel = entries.some((entry) =>
+          entry.target === secaoOrcamento && entry.isIntersecting
+        );
+        botaoWhatsApp.classList.toggle('hidden', orcamentoVisivel);
+      });
+      observadorOrcamento.observe(secaoOrcamento);
+    }
+
     function iniciar() {
       carregarSacolaSalva();
       atualizarTextosTelefone();
       atualizarStatusFuncionamento();
       scheduleInterval(atualizarStatusFuncionamento, 60000);
+      observarVisibilidadeOrcamento();
 
       renderizarFiltrosProdutos();
       renderizarFiltrosServicos();
       popularSeletorRapido();
       atualizarInterfaceCompleta();
+
+      ['click', 'input', 'change', 'submit'].forEach((tipoEvento) => {
+        doc.addEventListener(tipoEvento, (event) => executarAcaoDeclarativa(tipoEvento, event));
+      });
+      doc.addEventListener('error', (event) => executarAcaoDeclarativa('error', event), true);
 
       const modal = doc.getElementById('order-modal');
       if (modal) {
@@ -1001,6 +1101,8 @@
       selecionarFiltroProduto,
       selecionarFiltroServico,
       filtrarBuscaProdutos,
+      filtrarBuscaServicos,
+      limparBuscaServicos,
       adicionarItem,
       alterarQuantidade,
       removerItem,
@@ -1028,6 +1130,8 @@
       fecharModalPolitica,
       toggleMobileMenu,
       fecharMobileMenu,
+      fecharMobileMenuEAbrirPolitica,
+      mostrarLogoReserva,
       iniciar
     };
 
