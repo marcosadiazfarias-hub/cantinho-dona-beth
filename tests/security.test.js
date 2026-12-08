@@ -210,7 +210,7 @@ describe('segurança: configuração estática de index.html e firebase.json', (
   it('HTML e scripts não usam handlers/estilos inline nem Tailwind via CDN', () => {
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
     assert.doesNotMatch(html, /\sstyle\s*=/i);
-    assert.doesNotMatch(html, /<script\b(?![^>]*\bsrc=)[^>]*>/i);
+    assert.doesNotMatch(html, /<script\b(?![^>]*(?:\bsrc=|\btype="application\/ld\+json"))[^>]*>/i);
     assert.doesNotMatch(html, /cdn\.tailwindcss\.com/);
     assert.match(html, /href="\.\/tailwind\.css"/);
     assert.doesNotMatch(appSource, /\.style\./);

@@ -128,3 +128,40 @@ describe('contrato HTML <-> JS (index.html, config.js e app.js)', () => {
     }
   });
 });
+
+describe('indexação Google e Meta (SEO, Open Graph, robots.txt e sitemap.xml)', () => {
+  const publicDir = path.join(__dirname, '..', 'public');
+  const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+
+  it('index.html contém meta tags de indexação Google, Open Graph (Meta) e Twitter Card', () => {
+    assert.match(html, /<meta\s+name="robots"\s+content="index,\s*follow/i);
+    assert.match(html, /<meta\s+name="googlebot"\s+content="index,\s*follow"/i);
+    assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/cantinhodadonabeth\.web\.app\/"/i);
+    assert.match(html, /<meta\s+property="og:locale"\s+content="pt_BR"/i);
+    assert.match(html, /<meta\s+property="og:url"\s+content="https:\/\/cantinhodadonabeth\.web\.app\/"/i);
+    assert.match(html, /<meta\s+property="og:image"\s+content="https:\/\/cantinhodadonabeth\.web\.app\/assets\/logo-beth\.jpg"/i);
+    assert.match(html, /<meta\s+name="twitter:card"\s+content="summary_large_image"/i);
+  });
+
+  it('index.html contém JSON-LD LocalBusiness válido alinhado com config.js', () => {
+    const match = html.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+    assert.ok(match, 'Bloco JSON-LD ausente em index.html');
+    const schema = JSON.parse(match[1]);
+
+    assert.equal(schema['@type'], 'LocalBusiness');
+    assert.equal(schema.legalName, config.empresa.razaoSocial);
+    assert.equal(schema.address.addressLocality, 'Palhoça');
+    assert.equal(schema.address.addressRegion, 'SC');
+    assert.equal(schema.openingHoursSpecification.length, 2);
+  });
+
+  it('robots.txt e sitemap.xml existem em public/ e apontam para a URL canônica', () => {
+    const robots = fs.readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
+    const sitemap = fs.readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
+
+    assert.match(robots, /User-agent:\s*\*/);
+    assert.match(robots, /Allow:\s*\//);
+    assert.match(robots, /Sitemap:\s*https:\/\/cantinhodadonabeth\.web\.app\/sitemap\.xml/);
+    assert.match(sitemap, /<loc>https:\/\/cantinhodadonabeth\.web\.app\/<\/loc>/);
+  });
+});

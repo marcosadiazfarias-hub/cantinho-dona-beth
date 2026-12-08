@@ -275,6 +275,14 @@ describe('server: integração HTTP real em porta efêmera', () => {
     assert.equal(resCss.status, 200);
     assert.equal(resCss.headers.get('content-type'), 'text/css; charset=utf-8');
 
+    const resRobots = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(resRobots.status, 200);
+    assert.equal(resRobots.headers.get('content-type'), 'text/plain; charset=utf-8');
+
+    const resSitemap = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(resSitemap.status, 200);
+    assert.equal(resSitemap.headers.get('content-type'), 'application/xml; charset=utf-8');
+
     const resRedirect = await fetch(`${baseUrl}/assets`, { redirect: 'manual' });
     assert.equal(resRedirect.status, 302);
     assert.equal(resRedirect.headers.get('location'), '/assets/');
