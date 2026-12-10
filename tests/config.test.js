@@ -58,7 +58,7 @@ describe('config: dados da empresa e catálogo', () => {
       'srv-encurtar-manga': 25,
       'srv-ziper': 15,
       'srv-ziper-saia-vestido': 15,
-      'srv-pregar-botao': 0,
+      'srv-pregar-botao': 5,
       'srv-casa-botao': 3,
       'srv-apertar-cintura-vestido': 25,
       'srv-ajuste-alca': 10
@@ -75,6 +75,10 @@ describe('config: dados da empresa e catálogo', () => {
     assert.match(
       servicosDaTabela.find((servico) => servico.id === 'srv-barra-saia').descricao,
       /R\$ 15,00 a R\$ 25,00/
+    );
+    assert.match(
+      servicosDaTabela.find((servico) => servico.id === 'srv-pregar-botao').descricao,
+      /R\$ 5,00 a R\$ 10,00/
     );
   });
 });

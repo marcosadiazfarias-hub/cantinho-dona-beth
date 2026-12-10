@@ -55,7 +55,7 @@ const CANTINHO_CONFIG = {
     'srv-encurtar-manga': 25,
     'srv-ziper': 15,
     'srv-ziper-saia-vestido': 15,
-    'srv-pregar-botao': 0,
+    'srv-pregar-botao': 5,
     'srv-casa-botao': 3,
     'srv-apertar-cintura-vestido': 25,
     'srv-ajuste-alca': 10,
@@ -314,7 +314,7 @@ const CANTINHO_CONFIG = {
       categoria: 'Zíperes & Botões',
       icone: '🪡',
       nome: 'Pregar Botão',
-      descricao: 'Pregação ou substituição de botão. Faixa de preço: R$ 0,00 a R$ 5,00.',
+      descricao: 'Pregação ou substituição de botão. Faixa de preço: R$ 5,00 a R$ 10,00.',
       prazo: '1 a 2 dias úteis',
       unidade: 'serviço'
     },
