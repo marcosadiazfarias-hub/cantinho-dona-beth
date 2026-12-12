@@ -1,0 +1,20 @@
+{
+  "name": "cantinho-dona-beth-app",
+  "version": "1.0.0",
+  "description": "Aplicativo Android oficial do Cantinho da Dona Beth",
+  "private": true,
+  "scripts": {
+    "sync": "npx cap sync android",
+    "android": "npx cap open android",
+    "build:apk": "npm run sync && cd android && gradlew.bat assembleDebug"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  }
+}

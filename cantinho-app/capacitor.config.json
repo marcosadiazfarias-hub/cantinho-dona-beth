@@ -1,0 +1,16 @@
+{
+  "appId": "br.com.cantinhodonabeth",
+  "appName": "Cantinho da Dona Beth",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": [
+      "wa.me",
+      "*.google.com",
+      "maps.google.com",
+      "www.google.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
