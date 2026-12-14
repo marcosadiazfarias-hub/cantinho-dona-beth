@@ -1,7 +1,15 @@
 const { test, expect } = require('@playwright/test');
 
+async function dismissInauguracao(page) {
+  const modal = page.locator('#inauguracao-modal');
+  if (await modal.isVisible()) {
+    await modal.getByRole('button', { name: 'Que alegria!' }).click();
+  }
+}
+
 test('navigation, service search and order actions work in the selected browser engine', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissInauguracao(page);
   await expect(page).toHaveTitle(/Cantinho da Dona Beth/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
 

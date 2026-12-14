@@ -155,6 +155,7 @@ function createMockEnv({
     'order-modal',
     'modal-order-summary',
     'policy-modal',
+    'inauguracao-modal',
     'btn-copy-address',
     'mobile-menu',
     'btn-mobile-menu',
@@ -165,7 +166,7 @@ function createMockEnv({
   if (withDom) {
     ids.forEach((id) => {
       const extra = {};
-      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'icon-menu-close') {
+      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'inauguracao-modal' || id === 'icon-menu-close') {
         extra.initialClasses = ['hidden'];
       }
       if (id === 'btn-copy-address') {
@@ -520,6 +521,24 @@ it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e 
   env.docListeners.keydown[0]({ key: 'Escape' });
   assert.equal(policyModal.classList.contains('hidden'), true);
   assert.equal(env.elements.get('mobile-menu').classList.contains('hidden'), true);
+});
+
+it('abre o aviso de inauguração até 19/12 e não o exibe a partir de 20/12', () => {
+  const env = createMockEnv({ now: new Date('2026-12-19T15:00:00Z') });
+  env.app.iniciar();
+
+  const modal = env.elements.get('inauguracao-modal');
+  assert.equal(modal.classList.contains('hidden'), false);
+  assert.equal(env.body.classList.contains('overflow-hidden'), true);
+
+  modal.listeners.click[0]({ target: modal });
+  assert.equal(modal.classList.contains('hidden'), true);
+  env.app.abrirModalInauguracao();
+  assert.equal(modal.classList.contains('hidden'), false);
+
+  const depoisDaInauguracao = createMockEnv({ now: new Date('2026-12-20T00:00:00-03:00') });
+  depoisDaInauguracao.app.iniciar();
+  assert.equal(depoisDaInauguracao.elements.get('inauguracao-modal').classList.contains('hidden'), true);
 });
 
 it('oculta o WhatsApp flutuante enquanto a seção de orçamento está visível', () => {

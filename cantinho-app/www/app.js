@@ -4,6 +4,7 @@
  */
 (function (root) {
   const STORAGE_KEY_SACOLA = 'cantinho_dona_beth_sacola_v1';
+  const DATA_LIMITE_INAUGURACAO = new Date('2026-12-20T00:00:00-03:00');
 
   const EMPRESA_PADRAO = {
     whatsapp: '5548988044370',
@@ -965,6 +966,16 @@
       alternarModal('policy-modal', false, true);
     }
 
+    function abrirModalInauguracao() {
+      if (nowProvider() < DATA_LIMITE_INAUGURACAO) {
+        alternarModal('inauguracao-modal', true, true);
+      }
+    }
+
+    function fecharModalInauguracao() {
+      alternarModal('inauguracao-modal', false, true);
+    }
+
     function definirEstadoMenuMobile(aberto) {
       const menu = doc.getElementById('mobile-menu');
       const btn = doc.getElementById('btn-mobile-menu');
@@ -1079,9 +1090,19 @@
         if (event.key === 'Escape') {
           fecharModalPedido(false);
           fecharModalPolitica();
+          fecharModalInauguracao();
           fecharMobileMenu();
         }
       });
+
+      const inauguracaoModal = doc.getElementById('inauguracao-modal');
+      if (inauguracaoModal) {
+        inauguracaoModal.addEventListener('click', (event) => {
+          if (event.target === inauguracaoModal) fecharModalInauguracao();
+        });
+      }
+
+      abrirModalInauguracao();
     }
 
     const api = {
@@ -1128,6 +1149,8 @@
       abrirWhatsAppDireto,
       abrirModalPolitica,
       fecharModalPolitica,
+      abrirModalInauguracao,
+      fecharModalInauguracao,
       toggleMobileMenu,
       fecharMobileMenu,
       fecharMobileMenuEAbrirPolitica,

@@ -2,6 +2,28 @@ const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const modal = page.locator('#inauguracao-modal');
+  if (await modal.isVisible()) {
+    await modal.getByRole('button', { name: 'Que alegria!' }).click();
+  }
+});
+
+test('inauguration announcement appears on each visit through December 19 only', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-19T12:00:00-03:00') });
+  await page.reload();
+
+  const modal = page.getByRole('dialog', { name: 'Inauguração da loja' });
+  await expect(modal).toBeVisible();
+  await expect(modal).toContainText('19 de dezembro');
+  await modal.getByRole('button', { name: 'Que alegria!' }).click();
+  await expect(modal).toBeHidden();
+
+  await page.reload();
+  await expect(modal).toBeVisible();
+
+  await page.clock.setFixedTime(new Date('2026-12-20T12:00:00-03:00'));
+  await page.reload();
+  await expect(modal).toBeHidden();
 });
 
 test('service card renders its title, category, price and quote action', async ({ page }) => {

@@ -1,5 +1,12 @@
 const { test, expect } = require('@playwright/test');
 
+async function dismissInauguracao(page) {
+  const modal = page.locator('#inauguracao-modal');
+  if (await modal.isVisible()) {
+    await modal.getByRole('button', { name: 'Que alegria!' }).click();
+  }
+}
+
 test('customer prepares a repair quote and opens its WhatsApp message', async ({ page }) => {
   const mockWhatsApp = (route) => route.fulfill({
       status: 200,
@@ -9,6 +16,7 @@ test('customer prepares a repair quote and opens its WhatsApp message', async ({
   await page.context().route('https://wa.me/**', mockWhatsApp);
   await page.context().route('https://api.whatsapp.com/**', mockWhatsApp);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissInauguracao(page);
 
   await page.locator('#quick-add-select').selectOption('srv-ajuste-alca');
   await page.getByRole('button', { name: 'Incluir na Lista' }).click();
@@ -32,6 +40,7 @@ test('customer prepares a repair quote and opens its WhatsApp message', async ({
 
 test('required customer name is validated before opening WhatsApp', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await dismissInauguracao(page);
   await page.locator('#pedido-observacoes').fill('Consultar disponibilidade de linhas.');
 
   await page.getByRole('button', { name: 'Enviar Pedido / Orçamento no WhatsApp' }).click();
