@@ -4,6 +4,9 @@
   "description": "Aplicativo Android oficial do Cantinho da Dona Beth",
   "private": true,
   "scripts": {
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-coverage-exclude=tests/**",
+    "test:android": "cd android && gradlew.bat testDebugUnitTest",
     "sync": "npx cap sync android",
     "android": "npx cap open android",
     "build:apk": "npm run sync && cd android && gradlew.bat assembleDebug"

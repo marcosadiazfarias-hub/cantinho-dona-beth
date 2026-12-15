@@ -21,3 +21,11 @@ npm run build:apk
 ```
 
 O APK será criado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Testes
+
+```powershell
+npm test
+npm run test:coverage
+npm run test:android
+```
