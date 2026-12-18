@@ -838,11 +838,11 @@
               <ul class="text-xs sm:text-sm text-marromClaro space-y-1.5">
                 <li class="flex justify-between gap-2">
                   <span>Segunda a Sexta</span>
-                  <strong class="text-marrom">08h30 às 18h00</strong>
+                  <strong class="text-marrom" data-company-field="horario-semana">08h30 às 18h00</strong>
                 </li>
                 <li class="flex justify-between gap-2">
                   <span>Sábado</span>
-                  <strong class="text-marrom">08h30 às 13h00</strong>
+                  <strong class="text-marrom" data-company-field="horario-sabado">08h30 às 13h00</strong>
                 </li>
                 <li class="flex justify-between gap-2">
                   <span>Domingo e Feriados</span>
@@ -1203,7 +1203,7 @@
           Venha celebrar esse momento especial e conhecer nossa loja, com aviamentos, lãs, tricô e muito carinho.
         </p>
         <p class="text-xs sm:text-sm font-semibold text-marrom">
-          📍 R. Adelina Vargas Petzold, 118 Casa 2 — Nova Palhoça, Palhoça/SC
+          📍 <span data-company-field="endereco">R. Adelina Vargas Petzold, 118 Casa 2 — Nova Palhoça, Palhoça/SC</span>
         </p>
         <button type="button" data-action-click="fecharModalInauguracao" class="w-full sm:w-auto bg-carmim hover:bg-carmimHover text-white font-bold px-7 py-3 rounded-xl shadow-md transition cursor-pointer">
           Que alegria! 💛
@@ -1239,7 +1239,7 @@
 
       <div class="text-xs space-y-1.5">
         <p class="font-bold text-creme uppercase tracking-wider mb-2">Atendimento</p>
-        <p class="text-bege/85">📍 R. Adelina Vargas Petzold, 118 Casa 2 — Nova Palhoça, Palhoça/SC</p>
+        <p class="text-bege/85">📍 <span data-company-field="endereco">R. Adelina Vargas Petzold, 118 Casa 2 — Nova Palhoça, Palhoça/SC</span></p>
         <p id="footer-phone-display" class="font-bold text-creme">WhatsApp: +55 (48) 98804-4370</p>
         <a
           href="https://www.instagram.com/cantinhodadonabeth"
@@ -1250,7 +1250,7 @@
           <svg class="w-4 h-4" aria-hidden="true"><use href="#icon-instagram"></use></svg>
           Instagram: @cantinhodadonabeth
         </a>
-        <p class="text-bege/75">Seg a Sex: 08h30–18h | Sáb: 08h30–13h</p>
+        <p class="text-bege/75">Seg a Sex: <span data-company-field="horario-semana">08h30 às 18h00</span> | Sáb: <span data-company-field="horario-sabado">08h30 às 13h00</span></p>
       </div>
     </div>
 

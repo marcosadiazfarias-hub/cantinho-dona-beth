@@ -6,6 +6,8 @@ const appModule = require('../www/app.js');
 
 const {
   STORAGE_KEY_SACOLA,
+  STORAGE_KEY_COOKIES,
+  PRAZO_EXPIRACAO_SACOLA_MS,
   EMPRESA_PADRAO,
   aplicarPrecoConfigurado,
   sanitizarTexto,
@@ -65,6 +67,9 @@ function createMockElement(id = '', overrides = {}) {
     },
     setAttribute(name, val) {
       attributes[name] = val;
+    },
+    getAttribute(name) {
+      return attributes[name] ?? null;
     },
     addEventListener(type, fn) {
       listeners[type] = listeners[type] || [];
@@ -155,6 +160,8 @@ function createMockEnv({
     'order-modal',
     'modal-order-summary',
     'policy-modal',
+    'inauguracao-modal',
+    'cookie-banner',
     'btn-copy-address',
     'mobile-menu',
     'btn-mobile-menu',
@@ -165,7 +172,7 @@ function createMockEnv({
   if (withDom) {
     ids.forEach((id) => {
       const extra = {};
-      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'icon-menu-close') {
+      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'inauguracao-modal' || id === 'cookie-banner' || id === 'icon-menu-close') {
         extra.initialClasses = ['hidden'];
       }
       if (id === 'btn-copy-address') {
@@ -183,10 +190,21 @@ function createMockEnv({
   const docListeners = {};
   const body = createMockElement('body');
   const createdElements = [];
+  const companyFields = [
+    createMockElement('cf-endereco'),
+    createMockElement('cf-semana'),
+    createMockElement('cf-sabado'),
+    createMockElement('cf-desconhecido')
+  ];
+  companyFields[0].setAttribute('data-company-field', 'endereco');
+  companyFields[1].setAttribute('data-company-field', 'horario-semana');
+  companyFields[2].setAttribute('data-company-field', 'horario-sabado');
+  companyFields[3].setAttribute('data-company-field', 'desconhecido');
 
   const doc = {
     body,
     getElementById: (id) => (elements.has(id) ? elements.get(id) : null),
+    querySelectorAll: (selector) => (selector === '[data-company-field]' ? companyFields : []),
     querySelector: (selector) => {
       if (selector === 'input[name="tipo-pedido"]:checked') {
         return radios.find((r) => r.checked) || null;
@@ -218,6 +236,10 @@ function createMockEnv({
     setItem(k, v) {
       if (storageThrows) throw new Error('Quota exceeded');
       storeData[k] = String(v);
+    },
+    removeItem(k) {
+      if (storageThrows) throw new Error('Storage disabled');
+      delete storeData[k];
     }
   };
 
@@ -270,7 +292,8 @@ function createMockEnv({
     timeouts,
     intervals,
     docListeners,
-    createdElements
+    createdElements,
+    companyFields
   };
 }
 
@@ -476,17 +499,22 @@ describe('app: controlador criarAplicacao e inicialização', () => {
 
 it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e eventos', () => {
   const env = createMockEnv({ now: new Date('2026-11-26T14:00:00Z') }); // Quinta 11h BRT -> aberto
-  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify([
-    { id: 'prd-linhas', quantidade: 2 },
-    { id: 'invalido', quantidade: 1 },
-    { id: 'srv-barra-jeans', quantidade: 0 }
-  ]);
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [
+      { id: 'prd-linhas', quantidade: 2 },
+      { id: 'invalido', quantidade: 1 },
+      { id: 'srv-barra-jeans', quantidade: 0 }
+    ],
+    salvoEm: new Date('2026-11-26T14:00:00Z').getTime()
+  });
 
   env.app.iniciar();
 
   assert.deepEqual(env.app.obterSacola(), [{ id: 'prd-linhas', quantidade: 2 }]);
   assert.ok(env.elements.get('footer-copyright').textContent.includes('70.242.643/0001-27'));
   assert.ok(env.elements.get('policy-company-info').textContent.includes('ELIZABETH DIAZ GONCALVES'));
+  assert.ok(env.companyFields[0].textContent.includes('Nova Palhoça'));
+  assert.equal(env.companyFields[1].textContent, '08h30 às 18h00');
   assert.ok(env.elements.get('status-loja-hero').textContent.includes('Aberto agora'));
   assert.ok(env.elements.get('produtos-filtros').innerHTML.includes('Armarinho &amp; Aviamentos'));
   assert.ok(env.elements.get('servicos-filtros').innerHTML.includes('Barras'));
@@ -520,6 +548,24 @@ it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e 
   env.docListeners.keydown[0]({ key: 'Escape' });
   assert.equal(policyModal.classList.contains('hidden'), true);
   assert.equal(env.elements.get('mobile-menu').classList.contains('hidden'), true);
+});
+
+it('abre o aviso de inauguração até 19/12 e não o exibe a partir de 20/12', () => {
+  const env = createMockEnv({ now: new Date('2026-12-19T15:00:00Z') });
+  env.app.iniciar();
+
+  const modal = env.elements.get('inauguracao-modal');
+  assert.equal(modal.classList.contains('hidden'), false);
+  assert.equal(env.body.classList.contains('overflow-hidden'), true);
+
+  modal.listeners.click[0]({ target: modal });
+  assert.equal(modal.classList.contains('hidden'), true);
+  env.app.abrirModalInauguracao();
+  assert.equal(modal.classList.contains('hidden'), false);
+
+  const depoisDaInauguracao = createMockEnv({ now: new Date('2026-12-20T00:00:00-03:00') });
+  depoisDaInauguracao.app.iniciar();
+  assert.equal(depoisDaInauguracao.elements.get('inauguracao-modal').classList.contains('hidden'), true);
 });
 
 it('oculta o WhatsApp flutuante enquanto a seção de orçamento está visível', () => {
@@ -556,8 +602,9 @@ it('status de funcionamento fora do horário exibe recados no WhatsApp', () => {
   assert.equal(env.elements.get('status-dot-topo').classList.contains('bg-dourado'), true);
 });
 
-it('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de storage', () => {
-  const env = createMockEnv();
+it('carregarSacolaSalva trata ausência de dados, formato inválido, expiração de 12h e erro de storage', () => {
+  const agora = new Date('2026-11-26T14:00:00Z');
+  const env = createMockEnv({ now: agora });
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
 
@@ -565,14 +612,100 @@ it('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de stor
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
 
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify([{ id: 'prd-linhas', quantidade: 1 }]);
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [{ id: 'prd-linhas', quantidade: 1 }],
+    salvoEm: agora.getTime() - PRAZO_EXPIRACAO_SACOLA_MS - 1
+  });
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+  assert.equal(env.storeData[STORAGE_KEY_SACOLA], undefined);
+
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [{ id: 'prd-linhas', quantidade: 1 }],
+    salvoEm: 'invalido'
+  });
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+
   env.storeData[STORAGE_KEY_SACOLA] = '{json quebrado';
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
+
+  const appSemRemove = criarAplicacao({
+    config,
+    doc: env.doc,
+    win: env.win,
+    storage: {
+      getItem: () => JSON.stringify({
+        itens: [{ id: 'prd-linhas', quantidade: 1 }],
+        salvoEm: agora.getTime() - PRAZO_EXPIRACAO_SACOLA_MS - 10
+      }),
+      setItem: () => {}
+    },
+    nowProvider: () => agora
+  });
+  appSemRemove.carregarSacolaSalva();
+  assert.deepEqual(appSemRemove.obterSacola(), []);
 
   const envErr = createMockEnv({ storageThrows: true });
   envErr.app.adicionarItem('prd-linhas', true); // salvarSacola captura erro sem quebrar
   envErr.app.carregarSacolaSalva();
   assert.deepEqual(envErr.app.obterSacola(), []);
+});
+
+it('verificarAvisoCookies, aceitarCookies e recusarCookies controlam exibição e consentimento LGPD', () => {
+  const env = createMockEnv();
+  const banner = env.elements.get('cookie-banner');
+
+  env.app.verificarAvisoCookies();
+  assert.equal(banner.classList.contains('hidden'), false);
+
+  env.app.adicionarItem('prd-linhas', true);
+  env.app.aceitarCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+  assert.equal(env.storeData[STORAGE_KEY_COOKIES], '1');
+  assert.ok(env.storeData[STORAGE_KEY_SACOLA]);
+
+  env.app.verificarAvisoCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+
+  env.app.recusarCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+  assert.equal(env.storeData[STORAGE_KEY_COOKIES], '0');
+  assert.equal(env.storeData[STORAGE_KEY_SACOLA], undefined);
+
+  env.app.verificarAvisoCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+
+  // Com recusa ativa, não salva nem carrega sacola do localStorage
+  env.app.adicionarItem('prd-linhas', true);
+  assert.equal(env.storeData[STORAGE_KEY_SACOLA], undefined);
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+
+  // Aceitar com sacola vazia não grava STORAGE_KEY_SACOLA
+  env.app.aceitarCookies();
+  assert.equal(env.storeData[STORAGE_KEY_SACOLA], undefined);
+
+  const envErr = createMockEnv({ storageThrows: true });
+  envErr.app.verificarAvisoCookies();
+  assert.equal(envErr.elements.get('cookie-banner').classList.contains('hidden'), false);
+  envErr.app.aceitarCookies();
+  assert.equal(envErr.elements.get('cookie-banner').classList.contains('hidden'), true);
+  envErr.app.recusarCookies();
+  assert.equal(envErr.elements.get('cookie-banner').classList.contains('hidden'), true);
+
+  const appSemRemove = criarAplicacao({
+    config,
+    doc: env.doc,
+    win: env.win,
+    storage: { getItem: () => null, setItem: () => {} }
+  });
+  appSemRemove.recusarCookies();
 });
 
 it('filtros, busca de produtos e estado vazio funcionam corretamente', () => {

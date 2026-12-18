@@ -68,6 +68,9 @@ function createMockElement(id = '', overrides = {}) {
     setAttribute(name, val) {
       attributes[name] = val;
     },
+    getAttribute(name) {
+      return attributes[name] ?? null;
+    },
     addEventListener(type, fn) {
       listeners[type] = listeners[type] || [];
       listeners[type].push(fn);
@@ -187,10 +190,21 @@ function createMockEnv({
   const docListeners = {};
   const body = createMockElement('body');
   const createdElements = [];
+  const companyFields = [
+    createMockElement('cf-endereco'),
+    createMockElement('cf-semana'),
+    createMockElement('cf-sabado'),
+    createMockElement('cf-desconhecido')
+  ];
+  companyFields[0].setAttribute('data-company-field', 'endereco');
+  companyFields[1].setAttribute('data-company-field', 'horario-semana');
+  companyFields[2].setAttribute('data-company-field', 'horario-sabado');
+  companyFields[3].setAttribute('data-company-field', 'desconhecido');
 
   const doc = {
     body,
     getElementById: (id) => (elements.has(id) ? elements.get(id) : null),
+    querySelectorAll: (selector) => (selector === '[data-company-field]' ? companyFields : []),
     querySelector: (selector) => {
       if (selector === 'input[name="tipo-pedido"]:checked') {
         return radios.find((r) => r.checked) || null;
@@ -278,7 +292,8 @@ function createMockEnv({
     timeouts,
     intervals,
     docListeners,
-    createdElements
+    createdElements,
+    companyFields
   };
 }
 
@@ -498,6 +513,8 @@ it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e 
   assert.deepEqual(env.app.obterSacola(), [{ id: 'prd-linhas', quantidade: 2 }]);
   assert.ok(env.elements.get('footer-copyright').textContent.includes('70.242.643/0001-27'));
   assert.ok(env.elements.get('policy-company-info').textContent.includes('ELIZABETH DIAZ GONCALVES'));
+  assert.ok(env.companyFields[0].textContent.includes('Nova Palhoça'));
+  assert.equal(env.companyFields[1].textContent, '08h30 às 18h00');
   assert.ok(env.elements.get('status-loja-hero').textContent.includes('Aberto agora'));
   assert.ok(env.elements.get('produtos-filtros').innerHTML.includes('Armarinho &amp; Aviamentos'));
   assert.ok(env.elements.get('servicos-filtros').innerHTML.includes('Barras'));

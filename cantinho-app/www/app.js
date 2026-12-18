@@ -4,6 +4,8 @@
  */
 (function (root) {
   const STORAGE_KEY_SACOLA = 'cantinho_dona_beth_sacola_v1';
+  const STORAGE_KEY_COOKIES = 'cantinho_dona_beth_cookies_v1';
+  const PRAZO_EXPIRACAO_SACOLA_MS = 12 * 60 * 60 * 1000;
   const DATA_LIMITE_INAUGURACAO = new Date('2026-12-20T00:00:00-03:00');
 
   const EMPRESA_PADRAO = {
@@ -370,13 +372,56 @@
       return encontrado ? encontrado.quantidade : 0;
     }
 
-    function carregarSacolaSalva() {
+    function lerStorage(chave) {
       try {
-        const bruto = storage.getItem(STORAGE_KEY_SACOLA);
-        if (!bruto) return;
+        return storage.getItem(chave);
+      } catch {
+        return null;
+      }
+    }
+
+    function gravarStorage(chave, valor) {
+      try {
+        storage.setItem(chave, valor);
+      } catch {
+        // Ignora falha caso armazenamento local esteja indisponível
+      }
+    }
+
+    function removerStorage(chave) {
+      try {
+        if (typeof storage.removeItem === 'function') {
+          storage.removeItem(chave);
+        }
+      } catch {
+        // Ignora falha caso armazenamento local esteja indisponível
+      }
+    }
+
+    function carregarSacolaSalva() {
+      if (lerStorage(STORAGE_KEY_COOKIES) === '0') {
+        sacola = [];
+        return;
+      }
+      const bruto = lerStorage(STORAGE_KEY_SACOLA);
+      if (!bruto) {
+        sacola = [];
+        return;
+      }
+      try {
         const parsed = JSON.parse(bruto);
-        if (!Array.isArray(parsed)) return;
-        sacola = parsed
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.itens)) {
+          sacola = [];
+          return;
+        }
+        const salvoEm = Number(parsed.salvoEm);
+        const expirado = !Number.isFinite(salvoEm) || (nowProvider().getTime() - salvoEm) > PRAZO_EXPIRACAO_SACOLA_MS;
+        if (expirado) {
+          sacola = [];
+          removerStorage(STORAGE_KEY_SACOLA);
+          return;
+        }
+        sacola = parsed.itens
           .filter((entry) => entry && buscarItemPorId(entry.id) && Number(entry.quantidade) > 0)
           .map((entry) => ({
             id: entry.id,
@@ -388,10 +433,38 @@
     }
 
     function salvarSacola() {
-      try {
-        storage.setItem(STORAGE_KEY_SACOLA, JSON.stringify(sacola));
-      } catch {
-        // Ignora falha caso armazenamento local esteja indisponível
+      if (lerStorage(STORAGE_KEY_COOKIES) === '0') return;
+      gravarStorage(STORAGE_KEY_SACOLA, JSON.stringify({
+        itens: sacola,
+        salvoEm: nowProvider().getTime()
+      }));
+    }
+
+    function verificarAvisoCookies() {
+      const banner = doc.getElementById('cookie-banner');
+      if (!banner) return;
+      const valor = lerStorage(STORAGE_KEY_COOKIES);
+      const respondido = valor === '1' || valor === '0';
+      banner.classList.toggle('hidden', respondido);
+    }
+
+    function aceitarCookies() {
+      gravarStorage(STORAGE_KEY_COOKIES, '1');
+      if (sacola.length > 0) {
+        salvarSacola();
+      }
+      const banner = doc.getElementById('cookie-banner');
+      if (banner) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function recusarCookies() {
+      gravarStorage(STORAGE_KEY_COOKIES, '0');
+      removerStorage(STORAGE_KEY_SACOLA);
+      const banner = doc.getElementById('cookie-banner');
+      if (banner) {
+        banner.classList.add('hidden');
       }
     }
 
@@ -421,13 +494,26 @@
       if (footerPhone) footerPhone.textContent = `WhatsApp: ${formatado}`;
       if (contactPhone) contactPhone.textContent = formatado;
       if (footerCopyright) {
-        footerCopyright.textContent = `© 2026 Cantinho da Dona Beth — ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}. Todos os direitos reservados.`;
+        footerCopyright.textContent = `© 2026 Cantinho da Dona Beth · CNPJ: ${empresa.cnpj}. Todos os direitos reservados.`;
       }
       if (policyCompany) {
         policyCompany.textContent = `Razão Social: ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}`;
       }
       if (policyAddress) {
         policyAddress.textContent = `Endereço: ${empresa.endereco} · WhatsApp: ${formatado}`;
+      }
+      if (typeof doc.querySelectorAll === 'function') {
+        const valoresEmpresa = {
+          endereco: empresa.endereco,
+          'horario-semana': horariosLoja.semana.texto,
+          'horario-sabado': horariosLoja.sabado.texto
+        };
+        doc.querySelectorAll('[data-company-field]').forEach((el) => {
+          const campo = el.getAttribute('data-company-field');
+          if (Object.prototype.hasOwnProperty.call(valoresEmpresa, campo)) {
+            el.textContent = valoresEmpresa[campo];
+          }
+        });
       }
     }
 
@@ -511,63 +597,75 @@
       });
     }
 
-    function renderizarProdutos() {
-      const grid = doc.getElementById('produtos-grid');
+    function renderizarGradeCatalogo({
+      gridId,
+      itens,
+      categoriaAtiva,
+      termoBusca,
+      minBusca,
+      incluirDescricao,
+      emptyHtml
+    }) {
+      const grid = doc.getElementById(gridId);
       if (!grid) return;
 
-      const buscaNormalizada = normalizarBusca(termoBuscaProduto);
-      const filtrados = catalogoProdutos.filter((item) => {
-        const matchCategoria = filtroProdutoAtivo === 'Todos' || item.categoria === filtroProdutoAtivo;
-        if (!matchCategoria) return false;
-        if (!buscaNormalizada) return true;
-        const alvo = normalizarBusca(`${item.nome} ${item.descricao} ${item.categoria}`);
-        return alvo.includes(buscaNormalizada);
-      });
-
-      if (filtrados.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center space-y-2">
-            <p class="text-sm font-bold text-marrom">Nenhum produto encontrado para essa busca.</p>
-            <p class="text-xs text-marromClaro">
-              Procurando um aviamento, cor de linha ou lã específica? Descreva direto no formulário de pedido abaixo ou pergunte no WhatsApp!
-            </p>
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = filtrados
-        .map((item) => criarCardCatalogoHtml(item, obterQuantidadeNaSacola(item.id)))
-        .join('');
-    }
-
-    function renderizarServicos() {
-      const grid = doc.getElementById('servicos-grid');
-      if (!grid) return;
-
-      const buscaNormalizada = normalizarBusca(termoBuscaServico);
-      const buscaAtiva = buscaNormalizada.length >= 3;
-      const filtrados = filtroServicoAtivo === 'Todos'
-        ? catalogoServicos
-        : catalogoServicos.filter((item) => item.categoria === filtroServicoAtivo);
+      const buscaNormalizada = normalizarBusca(termoBusca);
+      const buscaAtiva = buscaNormalizada.length >= minBusca;
+      const filtradosPorCategoria = categoriaAtiva === 'Todos'
+        ? itens
+        : itens.filter((item) => item.categoria === categoriaAtiva);
       const resultados = buscaAtiva
-        ? filtrados.filter((item) =>
-          normalizarBusca(`${item.nome} ${item.categoria}`).includes(buscaNormalizada)
-        )
-        : filtrados;
+        ? filtradosPorCategoria.filter((item) => {
+          const textoAlvo = incluirDescricao
+            ? `${item.nome} ${item.descricao} ${item.categoria}`
+            : `${item.nome} ${item.categoria}`;
+          return normalizarBusca(textoAlvo).includes(buscaNormalizada);
+        })
+        : filtradosPorCategoria;
 
       if (resultados.length === 0 && buscaAtiva) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center">
-            <p class="text-sm font-bold text-marrom">Não existe serviço com esse nome ou categoria.</p>
-          </div>
-        `;
+        grid.innerHTML = emptyHtml;
         return;
       }
 
       grid.innerHTML = resultados
         .map((item) => criarCardCatalogoHtml(item, obterQuantidadeNaSacola(item.id)))
         .join('');
+    }
+
+    function renderizarProdutos() {
+      renderizarGradeCatalogo({
+        gridId: 'produtos-grid',
+        itens: catalogoProdutos,
+        categoriaAtiva: filtroProdutoAtivo,
+        termoBusca: termoBuscaProduto,
+        minBusca: 1,
+        incluirDescricao: true,
+        emptyHtml: `
+          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-marrom">Nenhum produto encontrado para essa busca.</p>
+            <p class="text-xs text-marromClaro">
+              Procurando um aviamento, cor de linha ou lã específica? Descreva direto no formulário de pedido abaixo ou pergunte no WhatsApp!
+            </p>
+          </div>
+        `
+      });
+    }
+
+    function renderizarServicos() {
+      renderizarGradeCatalogo({
+        gridId: 'servicos-grid',
+        itens: catalogoServicos,
+        categoriaAtiva: filtroServicoAtivo,
+        termoBusca: termoBuscaServico,
+        minBusca: 3,
+        incluirDescricao: false,
+        emptyHtml: `
+          <div class="col-span-full bg-white rounded-2xl border border-dourado/40 p-6 text-center">
+            <p class="text-sm font-bold text-marrom">Não existe serviço com esse nome ou categoria.</p>
+          </div>
+        `
+      });
     }
 
     function popularSeletorRapido() {
@@ -1103,6 +1201,7 @@
       }
 
       abrirModalInauguracao();
+      verificarAvisoCookies();
     }
 
     const api = {
@@ -1111,6 +1210,9 @@
       obterQuantidadeNaSacola,
       carregarSacolaSalva,
       salvarSacola,
+      verificarAvisoCookies,
+      aceitarCookies,
+      recusarCookies,
       mostrarToast,
       atualizarTextosTelefone,
       atualizarStatusFuncionamento,
@@ -1179,6 +1281,8 @@
 
   const exportsApi = {
     STORAGE_KEY_SACOLA,
+    STORAGE_KEY_COOKIES,
+    PRAZO_EXPIRACAO_SACOLA_MS,
     EMPRESA_PADRAO,
     aplicarPrecoConfigurado,
     sanitizarTexto,

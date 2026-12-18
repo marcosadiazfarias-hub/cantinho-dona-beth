@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build:css": "tailwindcss -i ./src/tailwind.css -o ./public/tailwind.css --minify",
+    "sync:app": "node -e \"const fs=require('fs');['app.js','config.js','index.html','tailwind.css'].forEach(f=>fs.copyFileSync('public/'+f,'cantinho-app/www/'+f));fs.writeFileSync('cantinho-app/tests/app.test.js',fs.readFileSync('tests/app.test.js','utf8').replaceAll('../public/','../www/'));\"",
     "prestart": "npm run build:css",
     "predev": "npm run build:css",
     "start": "node server.js",
