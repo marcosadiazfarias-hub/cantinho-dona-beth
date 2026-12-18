@@ -6,6 +6,8 @@ const appModule = require('../public/app.js');
 
 const {
   STORAGE_KEY_SACOLA,
+  STORAGE_KEY_COOKIES,
+  PRAZO_EXPIRACAO_SACOLA_MS,
   EMPRESA_PADRAO,
   aplicarPrecoConfigurado,
   sanitizarTexto,
@@ -156,6 +158,7 @@ function createMockEnv({
     'modal-order-summary',
     'policy-modal',
     'inauguracao-modal',
+    'cookie-banner',
     'btn-copy-address',
     'mobile-menu',
     'btn-mobile-menu',
@@ -166,7 +169,7 @@ function createMockEnv({
   if (withDom) {
     ids.forEach((id) => {
       const extra = {};
-      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'inauguracao-modal' || id === 'icon-menu-close') {
+      if (id === 'mobile-menu' || id === 'order-modal' || id === 'policy-modal' || id === 'inauguracao-modal' || id === 'cookie-banner' || id === 'icon-menu-close') {
         extra.initialClasses = ['hidden'];
       }
       if (id === 'btn-copy-address') {
@@ -219,6 +222,10 @@ function createMockEnv({
     setItem(k, v) {
       if (storageThrows) throw new Error('Quota exceeded');
       storeData[k] = String(v);
+    },
+    removeItem(k) {
+      if (storageThrows) throw new Error('Storage disabled');
+      delete storeData[k];
     }
   };
 
@@ -477,11 +484,14 @@ describe('app: controlador criarAplicacao e inicialização', () => {
 
 it('iniciar carrega sacola salva, sincroniza textos, status, filtros, seletor e eventos', () => {
   const env = createMockEnv({ now: new Date('2026-11-26T14:00:00Z') }); // Quinta 11h BRT -> aberto
-  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify([
-    { id: 'prd-linhas', quantidade: 2 },
-    { id: 'invalido', quantidade: 1 },
-    { id: 'srv-barra-jeans', quantidade: 0 }
-  ]);
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [
+      { id: 'prd-linhas', quantidade: 2 },
+      { id: 'invalido', quantidade: 1 },
+      { id: 'srv-barra-jeans', quantidade: 0 }
+    ],
+    salvoEm: new Date('2026-11-26T14:00:00Z').getTime()
+  });
 
   env.app.iniciar();
 
@@ -575,8 +585,9 @@ it('status de funcionamento fora do horário exibe recados no WhatsApp', () => {
   assert.equal(env.elements.get('status-dot-topo').classList.contains('bg-dourado'), true);
 });
 
-it('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de storage', () => {
-  const env = createMockEnv();
+it('carregarSacolaSalva trata ausência de dados, formato inválido, expiração de 12h e erro de storage', () => {
+  const agora = new Date('2026-11-26T14:00:00Z');
+  const env = createMockEnv({ now: agora });
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
 
@@ -584,14 +595,70 @@ it('carregarSacolaSalva trata ausência de dados, JSON não-array e erro de stor
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
 
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify([{ id: 'prd-linhas', quantidade: 1 }]);
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [{ id: 'prd-linhas', quantidade: 1 }],
+    salvoEm: agora.getTime() - PRAZO_EXPIRACAO_SACOLA_MS - 1
+  });
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+  assert.equal(env.storeData[STORAGE_KEY_SACOLA], undefined);
+
+  env.storeData[STORAGE_KEY_SACOLA] = JSON.stringify({
+    itens: [{ id: 'prd-linhas', quantidade: 1 }],
+    salvoEm: 'invalido'
+  });
+  env.app.carregarSacolaSalva();
+  assert.deepEqual(env.app.obterSacola(), []);
+
   env.storeData[STORAGE_KEY_SACOLA] = '{json quebrado';
   env.app.carregarSacolaSalva();
   assert.deepEqual(env.app.obterSacola(), []);
+
+  const appSemRemove = criarAplicacao({
+    config,
+    doc: env.doc,
+    win: env.win,
+    storage: {
+      getItem: () => JSON.stringify({
+        itens: [{ id: 'prd-linhas', quantidade: 1 }],
+        salvoEm: agora.getTime() - PRAZO_EXPIRACAO_SACOLA_MS - 10
+      }),
+      setItem: () => {}
+    },
+    nowProvider: () => agora
+  });
+  appSemRemove.carregarSacolaSalva();
+  assert.deepEqual(appSemRemove.obterSacola(), []);
 
   const envErr = createMockEnv({ storageThrows: true });
   envErr.app.adicionarItem('prd-linhas', true); // salvarSacola captura erro sem quebrar
   envErr.app.carregarSacolaSalva();
   assert.deepEqual(envErr.app.obterSacola(), []);
+});
+
+it('verificarAvisoCookies e aceitarCookies controlam exibição e consentimento', () => {
+  const env = createMockEnv();
+  const banner = env.elements.get('cookie-banner');
+
+  env.app.verificarAvisoCookies();
+  assert.equal(banner.classList.contains('hidden'), false);
+
+  env.app.aceitarCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+  assert.equal(env.storeData[STORAGE_KEY_COOKIES], '1');
+
+  env.app.verificarAvisoCookies();
+  assert.equal(banner.classList.contains('hidden'), true);
+
+  const envErr = createMockEnv({ storageThrows: true });
+  envErr.app.verificarAvisoCookies();
+  assert.equal(envErr.elements.get('cookie-banner').classList.contains('hidden'), false);
+  envErr.app.aceitarCookies();
+  assert.equal(envErr.elements.get('cookie-banner').classList.contains('hidden'), true);
 });
 
 it('filtros, busca de produtos e estado vazio funcionam corretamente', () => {
