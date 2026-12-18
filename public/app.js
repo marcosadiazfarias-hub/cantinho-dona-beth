@@ -4,6 +4,8 @@
  */
 (function (root) {
   const STORAGE_KEY_SACOLA = 'cantinho_dona_beth_sacola_v1';
+  const STORAGE_KEY_COOKIES = 'cantinho_dona_beth_cookies_v1';
+  const PRAZO_EXPIRACAO_SACOLA_MS = 12 * 60 * 60 * 1000;
   const DATA_LIMITE_INAUGURACAO = new Date('2026-12-20T00:00:00-03:00');
 
   const EMPRESA_PADRAO = {
@@ -372,11 +374,27 @@
 
     function carregarSacolaSalva() {
       try {
+        if (storage.getItem(STORAGE_KEY_COOKIES) === '0') {
+          sacola = [];
+          return;
+        }
         const bruto = storage.getItem(STORAGE_KEY_SACOLA);
         if (!bruto) return;
         const parsed = JSON.parse(bruto);
-        if (!Array.isArray(parsed)) return;
-        sacola = parsed
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.itens)) {
+          sacola = [];
+          return;
+        }
+        const salvoEm = Number(parsed.salvoEm);
+        const expirado = !Number.isFinite(salvoEm) || (nowProvider().getTime() - salvoEm) > PRAZO_EXPIRACAO_SACOLA_MS;
+        if (expirado) {
+          sacola = [];
+          if (typeof storage.removeItem === 'function') {
+            storage.removeItem(STORAGE_KEY_SACOLA);
+          }
+          return;
+        }
+        sacola = parsed.itens
           .filter((entry) => entry && buscarItemPorId(entry.id) && Number(entry.quantidade) > 0)
           .map((entry) => ({
             id: entry.id,
@@ -389,9 +407,56 @@
 
     function salvarSacola() {
       try {
-        storage.setItem(STORAGE_KEY_SACOLA, JSON.stringify(sacola));
+        if (storage.getItem(STORAGE_KEY_COOKIES) === '0') return;
+        storage.setItem(STORAGE_KEY_SACOLA, JSON.stringify({
+          itens: sacola,
+          salvoEm: nowProvider().getTime()
+        }));
       } catch {
         // Ignora falha caso armazenamento local esteja indisponível
+      }
+    }
+
+    function verificarAvisoCookies() {
+      const banner = doc.getElementById('cookie-banner');
+      if (!banner) return;
+      let respondido = false;
+      try {
+        const valor = storage.getItem(STORAGE_KEY_COOKIES);
+        respondido = valor === '1' || valor === '0';
+      } catch {
+        respondido = false;
+      }
+      banner.classList.toggle('hidden', respondido);
+    }
+
+    function aceitarCookies() {
+      try {
+        storage.setItem(STORAGE_KEY_COOKIES, '1');
+      } catch {
+        // Ignora falha caso armazenamento local esteja indisponível
+      }
+      if (sacola.length > 0) {
+        salvarSacola();
+      }
+      const banner = doc.getElementById('cookie-banner');
+      if (banner) {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function recusarCookies() {
+      try {
+        storage.setItem(STORAGE_KEY_COOKIES, '0');
+        if (typeof storage.removeItem === 'function') {
+          storage.removeItem(STORAGE_KEY_SACOLA);
+        }
+      } catch {
+        // Ignora falha caso armazenamento local esteja indisponível
+      }
+      const banner = doc.getElementById('cookie-banner');
+      if (banner) {
+        banner.classList.add('hidden');
       }
     }
 
@@ -421,7 +486,7 @@
       if (footerPhone) footerPhone.textContent = `WhatsApp: ${formatado}`;
       if (contactPhone) contactPhone.textContent = formatado;
       if (footerCopyright) {
-        footerCopyright.textContent = `© 2026 Cantinho da Dona Beth — ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}. Todos os direitos reservados.`;
+        footerCopyright.textContent = `© 2026 Cantinho da Dona Beth · CNPJ: ${empresa.cnpj}. Todos os direitos reservados.`;
       }
       if (policyCompany) {
         policyCompany.textContent = `Razão Social: ${empresa.razaoSocial} · CNPJ: ${empresa.cnpj}`;
@@ -1103,6 +1168,7 @@
       }
 
       abrirModalInauguracao();
+      verificarAvisoCookies();
     }
 
     const api = {
@@ -1111,6 +1177,9 @@
       obterQuantidadeNaSacola,
       carregarSacolaSalva,
       salvarSacola,
+      verificarAvisoCookies,
+      aceitarCookies,
+      recusarCookies,
       mostrarToast,
       atualizarTextosTelefone,
       atualizarStatusFuncionamento,
@@ -1179,6 +1248,8 @@
 
   const exportsApi = {
     STORAGE_KEY_SACOLA,
+    STORAGE_KEY_COOKIES,
+    PRAZO_EXPIRACAO_SACOLA_MS,
     EMPRESA_PADRAO,
     aplicarPrecoConfigurado,
     sanitizarTexto,

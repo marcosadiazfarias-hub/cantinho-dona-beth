@@ -1143,6 +1143,24 @@
             <li><strong>Cartão de débito ou crédito:</strong> estorno solicitado imediatamente junto à operadora, seguindo o prazo de compensação da administradora do cartão.</li>
           </ul>
         </section>
+
+        <!-- 6. Privacidade, Armazenamento Local e LGPD -->
+        <section class="bg-white rounded-2xl border border-bege p-4 sm:p-5 space-y-2">
+          <h4 class="font-bold text-marrom text-base flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-carmim text-white text-xs font-bold inline-flex items-center justify-center shrink-0">6</span>
+            Privacidade, Armazenamento Local e LGPD (Lei nº 13.709/2018)
+          </h4>
+          <p>
+            Este site utiliza o armazenamento local do navegador (<code>localStorage</code>) exclusivamente para:
+          </p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Orçamento na sacola:</strong> manter os itens selecionados salvos por até <strong>12 horas</strong> caso você aceite o armazenamento;</li>
+            <li><strong>Preferência de privacidade:</strong> registrar sua escolha (Aceitar ou Recusar) para não exibir o aviso repetidamente.</li>
+          </ul>
+          <p>
+            Não utilizamos cookies de rastreamento, perfis comportamentais ou compartilhamento de dados com terceiros para publicidade. Os dados preenchidos no formulário de orçamento são usados apenas para montar sua mensagem no WhatsApp, enviados diretamente por você.
+          </p>
+        </section>
       </div>
 
       <!-- Rodapé Fixo da Janela -->
@@ -1195,7 +1213,7 @@
   </div>
 
   <!-- Rodapé Oficial -->
-  <footer class="bg-marrom text-bege py-10 px-4 border-t-4 border-carmim">
+  <footer class="bg-marrom text-bege pt-10 pb-24 sm:pb-20 px-4 border-t-4 border-carmim">
     <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
       <div class="space-y-2">
         <p class="font-brand text-xl font-bold text-creme">Cantinho da Dona Beth</p>
@@ -1236,15 +1254,60 @@
       </div>
     </div>
 
-    <div class="max-w-6xl mx-auto mt-8 pt-5 border-t border-bege/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-xs text-bege/75">
-      <p id="footer-copyright">© 2026 Cantinho da Dona Beth — Todos os direitos reservados.</p> <p>· CNPJ: 70.242.643/0001-27.</p>
-      <p>
+    <div class="max-w-6xl mx-auto mt-8 pt-5 border-t border-bege/20 flex flex-col md:flex-row md:items-center justify-between gap-4 text-center md:text-left text-xs text-bege/80">
+      <p id="footer-copyright" class="leading-relaxed">© 2026 Cantinho da Dona Beth — Todos os direitos reservados.</p>
+      <p class="leading-relaxed md:text-right">
         Quer um site para o seu negócio? <span class="font-bold text-creme">Marcos Farias</span> ·
-        <a class="hover:text-creme underline" href="mailto:m.diazfarias@gmail.com">m.diazfarias@gmail.com</a> ·
-        <a class="hover:text-creme underline" href="https://wa.me/5548988621897" target="_blank" rel="noopener noreferrer">(48) 98862-1897</a>
+        <a class="hover:text-creme underline underline-offset-2 whitespace-nowrap" href="mailto:m.diazfarias@gmail.com">m.diazfarias@gmail.com</a> ·
+        <a class="hover:text-creme underline underline-offset-2 whitespace-nowrap" href="https://wa.me/5548988621897" target="_blank" rel="noopener noreferrer">(48) 98862-1897</a>
       </p>
     </div>
   </footer>
+
+  <!-- Aviso de Privacidade e Armazenamento Local (LGPD) -->
+  <aside
+    id="cookie-banner"
+    role="region"
+    aria-label="Aviso de privacidade e armazenamento local conforme a LGPD"
+    class="hidden fixed bottom-20 left-4 right-4 sm:bottom-5 sm:left-5 sm:right-auto sm:max-w-lg z-40 bg-creme border-2 border-dourado/50 rounded-2xl shadow-xl p-4 text-marrom"
+  >
+    <div class="space-y-3">
+      <div class="space-y-1 text-xs leading-relaxed">
+        <p class="font-bold text-marrom flex items-center gap-1.5">
+          <span aria-hidden="true">🍪</span>
+          <span>Privacidade e Armazenamento Local (LGPD)</span>
+        </p>
+        <p class="text-marromClaro">
+          Usamos o armazenamento local (<code>localStorage</code>) apenas para manter seu orçamento salvo por até <strong>12 horas</strong> e registrar sua escolha. Não coletamos dados para publicidade.
+          <button
+            type="button"
+            data-action-click="abrirModalPolitica"
+            class="font-semibold text-carmim hover:text-carmimHover underline underline-offset-2 cursor-pointer"
+          >
+            Saiba mais
+          </button>
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:justify-end gap-2">
+        <button
+          type="button"
+          id="cookie-reject-button"
+          data-action-click="recusarCookies"
+          class="w-full sm:w-auto border border-marrom/30 bg-bege/60 hover:bg-bege text-marrom font-bold px-3.5 py-2 rounded-xl text-xs transition cursor-pointer"
+        >
+          Recusar
+        </button>
+        <button
+          type="button"
+          id="cookie-accept-button"
+          data-action-click="aceitarCookies"
+          class="w-full sm:w-auto bg-carmim hover:bg-carmimHover text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition cursor-pointer"
+        >
+          Aceitar
+        </button>
+      </div>
+    </div>
+  </aside>
 
   <!-- Toast de Feedback -->
   <div id="toast-container" aria-live="polite" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-xs"></div>
