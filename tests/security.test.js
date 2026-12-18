@@ -91,14 +91,17 @@ describe('segurança: prevenção de XSS e injeção de código no front-end', (
 
   it('carregarSacolaSalva rejeita protótipos, inválidos e limita quantidade máxima', () => {
     const store = {
-      [STORAGE_KEY_SACOLA]: JSON.stringify([
-        { id: '__proto__', quantidade: 1 },
-        { id: 'constructor', quantidade: 2 },
-        { id: 'prd-linhas', quantidade: -5 },
-        { id: 'prd-linhas', quantidade: 'abc' },
-        { id: 'prd-linhas', quantidade: 1.5 },
-        { id: 'prd-novelos-la', quantidade: 99999 }
-      ])
+      [STORAGE_KEY_SACOLA]: JSON.stringify({
+        itens: [
+          { id: '__proto__', quantidade: 1 },
+          { id: 'constructor', quantidade: 2 },
+          { id: 'prd-linhas', quantidade: -5 },
+          { id: 'prd-linhas', quantidade: 'abc' },
+          { id: 'prd-linhas', quantidade: 1.5 },
+          { id: 'prd-novelos-la', quantidade: 99999 }
+        ],
+        salvoEm: Date.now()
+      })
     };
 
     const app = criarAplicacao({
